@@ -1,7 +1,7 @@
 -- This module's own tables. No migrations, ever - this file is the single
 -- source of truth for this module's schema, edited directly (same rule as
 -- mff-core's own App_backend/install/schema.sql). Every table MUST be
--- prefixed with module.manifest.json's tablePrefix ("abcfold_" -
+-- prefixed with module.manifest.json's tablePrefix ("bindcraft2_" -
 -- rename both together if you rename the module).
 --
 -- Imported by mff-core's own moduleDatabaseProvisioner.js, against this
@@ -25,9 +25,9 @@
 -- coreApi.listUsers() for email), and each job's output directory comes
 -- from coreApi.getUserWorkspacePath(req.user) - neither is cached in this
 -- module's own table. If that workspace isn't active for a user (see
--- abcfoldRoutes.js's POST /jobs and /jobs/:id/submit), this module
+-- bindcraft2Routes.js's POST /jobs and /jobs/:id/submit), this module
 -- refuses to create or submit jobs for them at all.
-CREATE TABLE IF NOT EXISTS abcfold_settings (
+CREATE TABLE IF NOT EXISTS bindcraft2_settings (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   owner_id BIGINT NOT NULL,
   slurm_mail_type VARCHAR(50) NOT NULL DEFAULT 'BEGIN,END,FAIL',
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS abcfold_settings (
 -- Settings of the whole site (not of one person), changed on the Setup page by
 -- administrators and developers: one row per setting. Today: 'model_params',
 -- the AlphaFold 3 model parameters folder (backend/services/siteSettings.js).
-CREATE TABLE IF NOT EXISTS abcfold_site_settings (
+CREATE TABLE IF NOT EXISTS bindcraft2_site_settings (
   setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
   setting_value TEXT NOT NULL,
   updated_by BIGINT NULL,
@@ -68,13 +68,13 @@ CREATE TABLE IF NOT EXISTS abcfold_site_settings (
 -- module's own state vocabulary verbatim (PENDING/RUNNING/COMPLETED/FAILED/
 -- CANCELLED/etc, refreshed on every GET /jobs/:id/status poll) - see
 -- backend/services/slurmClient.js. 'draft' = could not be sent at all.
-CREATE TABLE IF NOT EXISTS abcfold_jobs (
+CREATE TABLE IF NOT EXISTS bindcraft2_jobs (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   owner_id BIGINT NOT NULL,
   -- Per-owner sequential number (1, 2, 3, ...) - NOT the same as id, which
   -- is global across every user. Shown to the user as "J<job_number>" and
   -- used to name that job's own workDir under the user's workspace
-  -- (see abcfoldRoutes.js's POST /jobs: MAX(job_number)+1 for this owner_id).
+  -- (see bindcraft2Routes.js's POST /jobs: MAX(job_number)+1 for this owner_id).
   -- DEFAULT 0 exists only so mff-core's schema-diffing ADD COLUMN can add
   -- this column to an already-populated table (it refuses a NOT NULL
   -- column with no DEFAULT on a non-empty table, on purpose - see
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS abcfold_jobs (
   -- DATETIME(3): two jobs queued in the same second keep their order.
   queued_at DATETIME(3) NULL,
   -- The Run tab fields this job was created/edited with (JSON,
-  -- extractRunParams() in abcfoldRoutes.js). job.json is written into the
+  -- extractRunParams() in bindcraft2Routes.js). job.json is written into the
   -- job's folder only when the job is actually sent, which for a queued job
   -- is later and from another request - this is what that file, and Edit /
   -- Clone while the job is still queued, are made from. NULL on jobs created
@@ -166,7 +166,7 @@ CREATE TABLE IF NOT EXISTS abcfold_jobs (
 -- Project items still to be removed from Science: the job was deleted, or
 -- moved to another project (backend/services/projectItems.js). Rows go once
 -- Science has removed the item.
-CREATE TABLE IF NOT EXISTS abcfold_item_removals (
+CREATE TABLE IF NOT EXISTS bindcraft2_item_removals (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   owner_id BIGINT NOT NULL,
   project_id BIGINT NOT NULL,

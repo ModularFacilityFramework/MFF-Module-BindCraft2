@@ -4,7 +4,7 @@
 // plain React state, not real routes.
 //
 // No page-level heading here on purpose: this already renders as a
-// labeled tab inside Dashboard's own tab bar (manifest.label, "ABCFold"),
+// labeled tab inside Dashboard's own tab bar (manifest.label, "BindCraft2"),
 // plus a matching sidebar button (sidebarEntry: true) - core's module UI
 // guide is explicit that a module shouldn't add a second title on top of
 // either.
@@ -21,7 +21,7 @@ import RunTab from './RunTab';
 import ResultsTab from './ResultsTab';
 import DatabasesTab from './DatabasesTab';
 import manifest from '../../module.manifest.json';
-import styles from '../styles/ABCFoldTab.module.css';
+import styles from '../styles/BindCraft2Tab.module.css';
 
 const TABS = [
   { key: 'setup', label: 'Setup', component: SetupTab },
@@ -30,7 +30,7 @@ const TABS = [
   { key: 'databases', label: 'Genetic databases', component: DatabasesTab }
 ];
 
-function ABCFoldTab({ coreApi }) {
+function BindCraft2Tab({ coreApi }) {
   // pages is null when nothing is restricted (every declared tab shows),
   // otherwise the page keys this user may see.
   const access = coreApi.useModuleAccess(manifest.id);
@@ -69,7 +69,7 @@ function ABCFoldTab({ coreApi }) {
     || visibleTabs[0];
   // Core normally doesn't mount a module it denies, but a failed lookup also
   // lands here (useModuleAccess fails closed). Say so instead of a blank page.
-  if (!currentTab) return <div className={styles.loading}>No ABCFold pages are available to you.</div>;
+  if (!currentTab) return <div className={styles.loading}>No BindCraft2 pages are available to you.</div>;
 
   const ActiveComponent = currentTab.component;
   // One tab per project at the top of the page, drawn by core; the chosen one
@@ -159,7 +159,7 @@ function ABCFoldTab({ coreApi }) {
             {tab.label}
           </button>
         ))}
-        <Help coreApi={coreApi} page="abcfold" anchor="project" label="ABCFold and projects" />
+        <Help coreApi={coreApi} page="bindcraft2" anchor="project" label="BindCraft2 and projects" />
       </div>
 
       <div className={styles.content}>
@@ -186,4 +186,4 @@ function ABCFoldTab({ coreApi }) {
   );
 }
 
-export default ABCFoldTab;
+export default BindCraft2Tab;

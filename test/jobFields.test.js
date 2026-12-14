@@ -25,7 +25,7 @@ test('ordinary values make a script', () => {
 });
 
 test('the environment is activated without an interactive script', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-activate-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-activate-'));
   try {
     // stand-ins that only the interactive start-up file of this account names
     const tool = path.join(dir, 'fake-tool');
@@ -90,7 +90,7 @@ test('SMILES and paths reach the program as one word, unchanged', () => {
 });
 
 test('a custom template must be a file inside the person\'s own workspace', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-template-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-template-'));
   try {
     const workspace = path.join(dir, 'ws');
     await fs.mkdir(workspace);

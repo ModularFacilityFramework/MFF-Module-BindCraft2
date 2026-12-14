@@ -7,7 +7,7 @@ const path = require('path');
 const http = require('http');
 const { execFileSync, spawnSync } = require('child_process');
 const express = require('express');
-const buildRouter = require('../backend/routes/abcfoldRoutes');
+const buildRouter = require('../backend/routes/bindcraft2Routes');
 const { describeFailure } = require('../backend/services/failureReason');
 const { mintDownloadTicket } = require('../backend/services/downloadTickets');
 const { createJobFolder, removeJobFolder, OUTSIDE } = require('../backend/services/jobFiles');
@@ -16,14 +16,14 @@ const { listZipEntries } = require('../backend/services/zipStream');
 const SECRET = 'TOP-SECRET-VALUE';
 
 async function setup() {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-safety-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-safety-'));
   // what must never be reachable: a folder outside every job
   const secret = path.join(dir, 'backend');
   await fs.mkdir(path.join(secret, 'J4', 'output'), { recursive: true });
   for (const file of ['.env', 'J4/.env', 'J4/output/.env']) await fs.writeFile(path.join(secret, file), `${SECRET}\n`);
   await fs.writeFile(path.join(secret, 'index.html'), `ABCFold ${SECRET}`);
 
-  const root = path.join(dir, 'ws', 'module-ABCFold');
+  const root = path.join(dir, 'ws', 'module-BindCraft2');
   const make = async n => {
     const job = path.join(root, `J${n}`);
     await fs.mkdir(path.join(job, 'output', '.plots'), { recursive: true });
@@ -43,7 +43,7 @@ async function setup() {
   // J4: the job folder itself is a link
   await fs.symlink(path.join(secret, 'J4'), path.join(root, 'J4'));
   // J5: the folder holding the job folders is a link
-  const otherRoot = path.join(dir, 'ws2', 'module-ABCFold');
+  const otherRoot = path.join(dir, 'ws2', 'module-BindCraft2');
   await fs.mkdir(path.dirname(otherRoot), { recursive: true });
   await fs.symlink(secret, otherRoot);
 
@@ -73,9 +73,9 @@ async function setup() {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     next();
   });
-  app.use('/api/abcfold', buildRouter(coreApi));
+  app.use('/api/bindcraft2', buildRouter(coreApi));
   const server = await new Promise(resolve => { const s = app.listen(0, () => resolve(s)); });
-  const base = `http://127.0.0.1:${server.address().port}/api/abcfold`;
+  const base = `http://127.0.0.1:${server.address().port}/api/bindcraft2`;
   const done = async () => { server.close(); await fs.rm(dir, { recursive: true, force: true }); };
   return { dir, secret, root, otherRoot, jobs, base, done, one, two };
 }
@@ -318,7 +318,7 @@ test('removing a job folder never follows a link', async () => {
     await removeJobFolder(path.join(s.root, 'J4'));
     assert.ok((await fs.stat(path.join(s.secret, 'J4', '.env'))).isFile());
     await removeJobFolder(path.join(s.root, 'J99'));
-    await removeJobFolder(path.join(s.root, '..', '..', 'nowhere', 'module-ABCFold', 'J1'));
+    await removeJobFolder(path.join(s.root, '..', '..', 'nowhere', 'module-BindCraft2', 'J1'));
     // the folder holding the jobs is a link: refused
     await assert.rejects(removeJobFolder(path.join(s.otherRoot, 'J4')), { code: OUTSIDE });
     assert.ok((await fs.stat(path.join(s.secret, 'J4', '.env'))).isFile());
@@ -374,7 +374,7 @@ test('what the server may not read is left out of the list and counted', notRoot
     assert.strictEqual(zip.status, 200);
     // a folder that cannot be emptied is reported in words, with no inside paths
     await assert.rejects(removeJobFolder(s.one), err => {
-      assert.match(err.message, /module-ABCFold\/J1 in your workspace could not be removed completely/);
+      assert.match(err.message, /module-BindCraft2\/J1 in your workspace could not be removed completely/);
       assert.ok(!err.message.includes('/proc/'), err.message);
       return true;
     });

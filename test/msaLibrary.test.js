@@ -35,7 +35,7 @@ const featureFile = (sequence, extra = {}) => ({
 });
 
 async function makeWorld() {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-msa-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-msa-'));
   const library = path.join(dir, 'library');
   const databases = path.join(dir, 'databases');
   await fs.mkdir(path.join(library, 'features'), { recursive: true });
@@ -809,9 +809,9 @@ test('only known fields of a job\'s report are kept', async () => {
   assert.strictEqual(report.chains.length, 1);
   assert.deepStrictEqual([report.chains[0].source, report.chains[0].length, report.chains[0].set, report.chains[0].extra],
     [null, null, null, undefined]);
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-report-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-report-'));
   try {
-    const folder = path.join(dir, 'module-ABCFold', 'J1');
+    const folder = path.join(dir, 'module-BindCraft2', 'J1');
     await fs.mkdir(folder, { recursive: true });
     assert.strictEqual(await readReport(folder), null);
     await fs.writeFile(path.join(dir, 'secret.json'), JSON.stringify({ chains: [] }));

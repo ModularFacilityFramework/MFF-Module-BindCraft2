@@ -1,4 +1,4 @@
-// Results tab - a card per job (POST /abcfold/jobs creates AND submits in
+// Results tab - a card per job (POST /bindcraft2/jobs creates AND submits in
 // one request now, see RunTab.js - there's no more draft-review step), each
 // opening into a detail view whose large blocks are sections that start closed. status='draft' only ever means "created
 // but failed to submit to Slurm" from here on - never an intentional pause -
@@ -11,9 +11,9 @@
 // job failing (or finishing) shows up without a manual refresh.
 //
 // Resubmit and Clone both hand a job's own job.json (see
-// abcfoldRoutes.js's JOB_PARAMS_FILENAME - the exact Run tab fields it was
+// bindcraft2Routes.js's JOB_PARAMS_FILENAME - the exact Run tab fields it was
 // submitted with, read back via the existing GET /jobs/:id/download route,
-// same as stdout/stderr) up to ABCFoldTab.js, which switches to the Run tab
+// same as stdout/stderr) up to BindCraft2Tab.js, which switches to the Run tab
 // pre-filled with them - a real chance to review or edit before it runs
 // again, not a blind rerun. They differ only in what happens on submit:
 // Resubmit reuses this same job's row/workDir (POST /jobs/:id/submit,
@@ -53,7 +53,7 @@ const STATUS_COLORS = {
 
 // Slurm's own standard job-state vocabulary that means a job is done and
 // safe to resubmit - as opposed to still queued/running. Duplicated in
-// backend/routes/abcfoldRoutes.js (frontend and backend can't share a JS
+// backend/routes/bindcraft2Routes.js (frontend and backend can't share a JS
 // module directly in this architecture) - keep both lists in sync if this
 // ever changes.
 const TERMINAL_STATES = ['COMPLETED', 'FAILED', 'CANCELLED', 'TIMEOUT', 'NODE_FAIL', 'OUT_OF_MEMORY', 'PREEMPTED', 'DEADLINE', 'BOOT_FAIL'];
@@ -155,7 +155,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   const [viewRestored, setViewRestored] = useState(false);
 
   // Loading state shared by both Resubmit and Clone while job.json is
-  // being fetched, before handing off to ABCFoldTab.js and switching away
+  // being fetched, before handing off to BindCraft2Tab.js and switching away
   // from this tab entirely - there's nothing left to show once that
   // happens, so one flag/error pair covers both actions.
   const [paramsLoading, setParamsLoading] = useState(false);
@@ -214,7 +214,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   const [msaError, setMsaError] = useState('');
 
   // reportUrl: where the Report iframe points (a ticketed URL into this
-  // job's own output folder - see the report routes in abcfoldRoutes.js), or
+  // job's own output folder - see the report routes in bindcraft2Routes.js), or
   // null if not loaded/no report exists. reportError 'none' is a sentinel for
   // "ABCFold wrote no index.html for this job" - distinct from a real
   // failure, so the tab can show an accurate empty-state message either way.
@@ -230,7 +230,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     if (!msaOpen || !selectedJobId) return undefined;
     let current = true;
     setMsaError('');
-    api.get(`/abcfold/jobs/${selectedJobId}/msa`)
+    api.get(`/bindcraft2/jobs/${selectedJobId}/msa`)
       .then(res => { if (current) setMsaInfo(res.data); })
       .catch(err => { if (current) setMsaError(err.response?.data?.message || err.message); });
     return () => { current = false; };
@@ -247,7 +247,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     jobList
       .filter(job => job.status !== 'draft' && job.status !== 'queued' && job.slurm_job_id && !TERMINAL_STATES.includes(job.status))
       .forEach(job => {
-        api.get(`/abcfold/jobs/${job.id}/status`)
+        api.get(`/bindcraft2/jobs/${job.id}/status`)
           .then(res => setJobs(current => current.map(j => (j.id === job.id ? { ...j, status: res.data.state } : j))))
           .catch(() => {});
       });
@@ -255,7 +255,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
 
   function loadJobs() {
     setLoading(true);
-    api.get('/abcfold/jobs')
+    api.get('/bindcraft2/jobs')
       .then(res => {
         setJobs(res.data);
         refreshJobsNeedingStatus(res.data);
@@ -272,7 +272,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   function refreshStatus(id) {
     setStatusLoading(true);
     setStatusError('');
-    api.get(`/abcfold/jobs/${id}/status`)
+    api.get(`/bindcraft2/jobs/${id}/status`)
       .then(res => {
         setStatusInfo(res.data);
         // The badge (and the polling stop-condition below) read
@@ -290,7 +290,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     setFilesLoading(true);
     setFilesError('');
     setUnreadable(0);
-    return api.get(`/abcfold/jobs/${id}/files`)
+    return api.get(`/bindcraft2/jobs/${id}/files`)
       .then(res => {
         setFiles(res.data);
         setUnreadable(Number(res.headers?.['x-unreadable-items']) || 0);
@@ -313,7 +313,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
       setLoadingState(true);
       setErrorState('');
     }
-    api.get(`/abcfold/jobs/${id}/download`, { params: { file: filename }, responseType: 'text' })
+    api.get(`/bindcraft2/jobs/${id}/download`, { params: { file: filename }, responseType: 'text' })
       .then(res => {
         if (selectedIdRef.current !== id) return;
         setContent(typeof res.data === 'string' ? cleanLog(res.data) : '');
@@ -353,7 +353,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     }
     setReportLoading(true);
     setReportError('');
-    api.post(`/abcfold/jobs/${id}/report-ticket`)
+    api.post(`/bindcraft2/jobs/${id}/report-ticket`)
       .then(res => {
         if (selectedIdRef.current !== id) return;
         // The ticket request itself is the one URL known to reach the API, so
@@ -361,7 +361,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
         // reassembled from the client's baseURL, which is what put the
         // iframe on the web server's own 404 page twice.
         const ticketUrl = res.request?.responseURL
-          || `${(api.defaults.baseURL || '').replace(/\/$/, '')}/abcfold/jobs/${id}/report-ticket`;
+          || `${(api.defaults.baseURL || '').replace(/\/$/, '')}/bindcraft2/jobs/${id}/report-ticket`;
         const base = ticketUrl.replace(/\/report-ticket$/, '');
         const url = `${base}/report/${res.data.ticket}/${res.data.entry}`;
         // Probe first: a wrong address otherwise renders as whatever page the
@@ -469,7 +469,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   useEffect(() => {
     if (!listNeedsPolling) return undefined;
     const timer = setInterval(() => {
-      api.get('/abcfold/jobs')
+      api.get('/bindcraft2/jobs')
         .then(res => { setJobs(res.data); refreshJobsNeedingStatus(res.data); })
         .catch(() => {});
     }, QUEUE_POLL_MS);
@@ -484,7 +484,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     if (!openJobQueued) return undefined;
     const id = selectedJobId;
     const timer = setInterval(() => {
-      api.get(`/abcfold/jobs/${id}`)
+      api.get(`/bindcraft2/jobs/${id}`)
         .then(res => {
           if (selectedIdRef.current !== id) return;
           setSelectedJob(res.data);
@@ -518,7 +518,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     setMsaError('');
     setReportUrl(null);
     setReportError('');
-    api.get(`/abcfold/jobs/${id}`)
+    api.get(`/bindcraft2/jobs/${id}`)
       .then(res => {
         setSelectedJob(res.data);
         if (res.data.slurm_job_id) {
@@ -536,7 +536,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   }
 
   // Reads a job's own job.json back (written by submitJobToSlurm() next to
-  // submit.sh/the input JSON - see abcfoldRoutes.js) via the same generic
+  // submit.sh/the input JSON - see bindcraft2Routes.js) via the same generic
   // download route everything else in this tab already uses. Not gated on
   // slurm_job_id having ever been set - a job stuck in 'draft' because the
   // Slurm call itself failed can still have a real job.json on disk from
@@ -552,7 +552,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     // sent), so there is no job.json - its parameters are on the row itself.
     const kept = job && job.id === id ? job : null;
     if (kept && kept.status === 'queued' && kept.run_params) return Promise.resolve(keptParams(kept));
-    return api.get(`/abcfold/jobs/${id}/download`, { params: { file: 'job.json' }, responseType: 'text' })
+    return api.get(`/bindcraft2/jobs/${id}/download`, { params: { file: 'job.json' }, responseType: 'text' })
       .then(res => {
         try {
           return { status: 'found', params: JSON.parse(res.data) };
@@ -610,7 +610,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
         setStderrError('');
         setReportUrl(null);
         setReportError('');
-        return api.post(`/abcfold/jobs/${id}/submit`, { ...result.params, projectId: (selection && selection.projectId) || undefined });
+        return api.post(`/bindcraft2/jobs/${id}/submit`, { ...result.params, projectId: (selection && selection.projectId) || undefined });
       })
       .then(res => {
         if (!res) return;
@@ -631,7 +631,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     setCancelling(true);
     setCancelError('');
     const id = selectedJob.id;
-    api.post(`/abcfold/jobs/${id}/cancel`)
+    api.post(`/bindcraft2/jobs/${id}/cancel`)
       .then(res => {
         setSelectedJob(res.data);
         setJobs(current => current.map(j => (j.id === id ? { ...j, ...res.data } : j)));
@@ -648,7 +648,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     setDeleting(true);
     setDeleteError('');
     const id = selectedJob.id;
-    api.delete(`/abcfold/jobs/${id}`)
+    api.delete(`/bindcraft2/jobs/${id}`)
       .then(() => { setSelectedJob(null); loadJobs(); })
       .catch(err => {
         setConfirmingDelete(false);
@@ -670,7 +670,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   const [cardError, setCardError] = useState(null);
 
   function reloadCards() {
-    return api.get('/abcfold/jobs')
+    return api.get('/bindcraft2/jobs')
       .then(res => { setJobs(res.data); refreshJobsNeedingStatus(res.data); })
       .catch(() => {});
   }
@@ -687,16 +687,16 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   // The same inputs again; the server builds the script anew, so it uses the
   // folders and settings as they are now.
   function resubmitCard(job) {
-    cardAction(job.id, () => api.get(`/abcfold/jobs/${job.id}`)
+    cardAction(job.id, () => api.get(`/bindcraft2/jobs/${job.id}`)
       .then(res => loadJobParams(job.id, res.data))
       .then(result => {
         if (result.status !== 'found') throw new Error('No saved inputs for this job: open it and use Resubmit.');
-        return api.post(`/abcfold/jobs/${job.id}/submit`, { ...result.params, projectId: (selection && selection.projectId) || undefined });
+        return api.post(`/bindcraft2/jobs/${job.id}/submit`, { ...result.params, projectId: (selection && selection.projectId) || undefined });
       }));
   }
 
   function deleteCard(job) {
-    cardAction(job.id, () => api.delete(`/abcfold/jobs/${job.id}`));
+    cardAction(job.id, () => api.delete(`/bindcraft2/jobs/${job.id}`));
   }
 
   // Changing a job is its maker's, or an administrator's or developer's; the
@@ -741,7 +741,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
   }
 
   function downloadFile(filename) {
-    api.get(`/abcfold/jobs/${selectedJob.id}/download`, { params: { file: filename }, responseType: 'blob' })
+    api.get(`/bindcraft2/jobs/${selectedJob.id}/download`, { params: { file: filename }, responseType: 'blob' })
       .then(res => {
         const url = window.URL.createObjectURL(new Blob([res.data]));
         const a = document.createElement('a');
@@ -766,10 +766,10 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
     const id = selectedJob.id;
     setDownloadingAll(true);
     setDownloadAllError('');
-    api.post(`/abcfold/jobs/${id}/download-ticket`)
+    api.post(`/bindcraft2/jobs/${id}/download-ticket`)
       .then(res => {
         const ticketUrl = res.request?.responseURL
-          || `${(api.defaults.baseURL || '').replace(/\/$/, '')}/abcfold/jobs/${id}/download-ticket`;
+          || `${(api.defaults.baseURL || '').replace(/\/$/, '')}/bindcraft2/jobs/${id}/download-ticket`;
         const url = `${ticketUrl.replace(/\/download-ticket$/, '')}/download-all/${res.data.ticket}`;
         return fetch(url, { method: 'HEAD' }).then(probe => {
           if (!probe.ok) {
@@ -978,7 +978,7 @@ function ResultsTab({ coreApi, selection, onGoToSetup, onEditJob, onCloneJob, ca
             ) : (
               <p className={styles.hint}>
                 Only a few of your jobs are with Slurm at a time. This one is sent automatically, oldest first, once
-                one of them has ended, even if you have closed ABCFold or your browser. You can {mayEdit ? 'edit or cancel' : 'cancel'}{' '}
+                one of them has ended, even if you have closed BindCraft2 or your browser. You can {mayEdit ? 'edit or cancel' : 'cancel'}{' '}
                 it until it is sent.
               </p>
             )}

@@ -1,14 +1,14 @@
 // The module's own timer: moves every user's queue on with no request and no
 // browser involved, so the next queued job is sent soon after the running one
-// ends (within one interval) even when nobody has ABCFold open.
+// ends (within one interval) even when nobody has BindCraft2 open.
 //
 // What it does each tick: finds every user who has jobs waiting
-// (abcfold_jobs.status = 'queued') and runs the same advance as a request
+// (bindcraft2_jobs.status = 'queued') and runs the same advance as a request
 // would (queueWorker.advanceForActor) as that user, through
 // coreApi.callModuleAsUser / getUserWorkspacePathForUserId - which core allows
 // only because module.manifest.json declares "actsAsUsers": true, only towards
 // the Slurm module this one "requires", and only for a user who is active and
-// still has access to abcfold. Core audit-logs every such call.
+// still has access to bindcraft2. Core audit-logs every such call.
 //
 // Safe to run alongside requests (and a second backend process): the per-user
 // advisory lock in jobQueue.js means only one of them sends a given user's next
@@ -23,7 +23,7 @@ const DEFAULT_INTERVAL_MS = 30 * 1000;
 const FIRST_TICK_DELAY_MS = 5 * 1000;
 // Every this many ticks (about 5 minutes) the running jobs of projects are
 // re-read from Slurm even with nothing queued behind them, so the status
-// Science shows for them follows without anyone opening ABCFold.
+// Science shows for them follows without anyone opening BindCraft2.
 const STATUS_EVERY_TICKS = 10;
 
 function createQueueTicker(coreApi, {
@@ -39,7 +39,7 @@ function createQueueTicker(coreApi, {
   async function refreshProjectJobs(conn) {
     const finished = [...TERMINAL_STATES, QUEUED, DRAFT];
     const jobs = await conn.query(
-      `SELECT * FROM abcfold_jobs WHERE project_id IS NOT NULL AND slurm_job_id IS NOT NULL
+      `SELECT * FROM bindcraft2_jobs WHERE project_id IS NOT NULL AND slurm_job_id IS NOT NULL
          AND status NOT IN (${finished.map(() => '?').join(', ')}) ORDER BY id`,
       finished
     );
@@ -47,7 +47,7 @@ function createQueueTicker(coreApi, {
       try {
         await refreshJobStatus(backgroundActor(coreApi, job.owner_id), conn, job);
       } catch (err) {
-        log.error(`abcfold: refreshing job ${job.id} failed: ${err.message}`);
+        log.error(`bindcraft2: refreshing job ${job.id} failed: ${err.message}`);
       }
     }
   }
@@ -62,7 +62,7 @@ function createQueueTicker(coreApi, {
       // advances from users' own requests (the Results tab polls), as before.
       if (!warnedUnsupported) {
         warnedUnsupported = true;
-        log.warn('abcfold: this core cannot act for users in the background (needs core >= v0.1.193); queued jobs advance only while their owner has ABCFold open.');
+        log.warn('bindcraft2: this core cannot act for users in the background (needs core >= v0.1.193); queued jobs advance only while their owner has BindCraft2 open.');
       }
       return { skipped: 'unsupported' };
     }
@@ -79,7 +79,7 @@ function createQueueTicker(coreApi, {
     let conn;
     try {
       conn = await coreApi.pool.getConnection();
-      const owners = await conn.query("SELECT DISTINCT owner_id FROM abcfold_jobs WHERE status = 'queued'");
+      const owners = await conn.query("SELECT DISTINCT owner_id FROM bindcraft2_jobs WHERE status = 'queued'");
       for (const row of owners) {
         if (isShuttingDown(coreApi)) return summary;
         const userId = row.owner_id;
@@ -87,11 +87,11 @@ function createQueueTicker(coreApi, {
         try {
           const result = await advanceForActor(backgroundActor(coreApi, userId), conn);
           summary.outcomes[result.outcome] = (summary.outcomes[result.outcome] || 0) + 1;
-          if (result.outcome === 'sent') log.log(`abcfold: queue sent job ${result.jobId} for user ${userId}`);
-          else if (result.outcome === 'failed') log.warn(`abcfold: queued job ${result.jobId} of user ${userId} could not be sent: ${result.error}`);
+          if (result.outcome === 'sent') log.log(`bindcraft2: queue sent job ${result.jobId} for user ${userId}`);
+          else if (result.outcome === 'failed') log.warn(`bindcraft2: queued job ${result.jobId} of user ${userId} could not be sent: ${result.error}`);
         } catch (err) {
           summary.outcomes.error = (summary.outcomes.error || 0) + 1;
-          log.error(`abcfold: advancing the queue of user ${userId} failed: ${err.message}`);
+          log.error(`bindcraft2: advancing the queue of user ${userId} failed: ${err.message}`);
         }
       }
       ticks += 1;
@@ -102,11 +102,11 @@ function createQueueTicker(coreApi, {
         try {
           await syncOwnerItems(backgroundActor(coreApi, userId).science, conn, userId);
         } catch (err) {
-          log.error(`abcfold: updating the project items of user ${userId} failed: ${err.message}`);
+          log.error(`bindcraft2: updating the project items of user ${userId} failed: ${err.message}`);
         }
       }
     } catch (err) {
-      log.error(`abcfold: queue tick failed: ${err.message}`);
+      log.error(`bindcraft2: queue tick failed: ${err.message}`);
     } finally {
       if (conn) conn.release();
     }

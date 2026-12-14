@@ -14,7 +14,7 @@
 //
 // Storage is core's shared helper, coreApi.usePageState (per user, saved in the
 // browser and on the server, survives reload and logout), under keys
-// "abcfold.<key>". Against an older core without it, this falls back to the
+// "bindcraft2.<key>". Against an older core without it, this falls back to the
 // browser's localStorage, keyed by module and user id (pageStateStore.js).
 //
 // Today it is the browser's localStorage, keyed by module and user id. A saved
@@ -24,7 +24,7 @@
 import { useRef, useState } from 'react';
 import { createPageStateStore } from './pageStateStore';
 
-const MODULE_ID = 'abcfold';
+const MODULE_ID = 'bindcraft2';
 const store = createPageStateStore(() => window.localStorage);
 const { read, write } = store;
 

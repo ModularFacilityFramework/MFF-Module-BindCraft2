@@ -14,7 +14,7 @@ const haveUnzip = spawnSync('unzip', ['-v']).status === 0;
 const havePython = spawnSync('python3', ['--version']).status === 0;
 
 async function makeTree() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-zip-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-zip-'));
   await fs.mkdir(path.join(root, 'output', 'seed-1', 'deep'), { recursive: true });
   await fs.mkdir(path.join(root, 'empty-dir'));
   await fs.writeFile(path.join(root, 'submit.sh'), '#!/bin/bash\necho hi\n');
@@ -87,7 +87,7 @@ test('lists regular files only, with folder structure, skipping symlinks', async
 test('the archive is valid and every file comes back byte-identical (unzip -t, Python zipfile)', { skip: !haveUnzip || !havePython }, async () => {
   const root = await makeTree();
   const entries = await listZipEntries(root, 'J5-my_test');
-  const file = path.join(root, '..', `abcfold-${Date.now()}.zip`);
+  const file = path.join(root, '..', `bindcraft2-${Date.now()}.zip`);
   await writeZip(entries, file);
 
   const tested = spawnSync('unzip', ['-tq', file], { encoding: 'utf8' });
@@ -95,7 +95,7 @@ test('the archive is valid and every file comes back byte-identical (unzip -t, P
   assert.deepStrictEqual(pythonDigests(file), await expectedDigests(root, 'J5-my_test', entries));
 
   // Extracted with the real tool, the folder structure is what was on disk.
-  const out = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-unzip-'));
+  const out = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-unzip-'));
   execFileSync('unzip', ['-q', file, '-d', out]);
   const extracted = await fs.readFile(path.join(out, 'J5-my_test', 'output', 'seed-1', 'model.cif'), 'utf8');
   assert.strictEqual(extracted, 'data_x\n'.repeat(5000));
@@ -107,7 +107,7 @@ test('the archive is valid and every file comes back byte-identical (unzip -t, P
 test('zip64 entries and end records are valid too (forced with a tiny threshold)', { skip: !haveUnzip || !havePython }, async () => {
   const root = await makeTree();
   const entries = await listZipEntries(root, 'J1-x');
-  const file = path.join(root, '..', `abcfold-z64-${Date.now()}.zip`);
+  const file = path.join(root, '..', `bindcraft2-z64-${Date.now()}.zip`);
   await writeZip(entries, file, { zip64Threshold: 1000 });
 
   const tested = spawnSync('unzip', ['-tq', file], { encoding: 'utf8' });
@@ -118,8 +118,8 @@ test('zip64 entries and end records are valid too (forced with a tiny threshold)
 });
 
 test('an empty folder gives a valid, empty archive', { skip: !havePython }, async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-zip-empty-'));
-  const file = path.join(root, '..', `abcfold-empty-${Date.now()}.zip`);
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-zip-empty-'));
+  const file = path.join(root, '..', `bindcraft2-empty-${Date.now()}.zip`);
   await writeZip(await listZipEntries(root, 'J1-x'), file);
   assert.deepStrictEqual(pythonDigests(file), {});
   await fs.rm(file);
@@ -127,12 +127,12 @@ test('an empty folder gives a valid, empty archive', { skip: !havePython }, asyn
 });
 
 test('a large file is produced in bounded chunks, not held in memory', async () => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-zip-big-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-zip-big-'));
   // 48 MB of incompressible data
   const handle = await fs.open(path.join(root, 'big.bin'), 'w');
   for (let i = 0; i < 48; i++) await handle.write(crypto.randomBytes(1024 * 1024));
   await handle.close();
-  const file = path.join(root, '..', `abcfold-big-${Date.now()}.zip`);
+  const file = path.join(root, '..', `bindcraft2-big-${Date.now()}.zip`);
   const { maxChunk, chunks } = await writeZip(await listZipEntries(root, 'J1-x'), file);
   assert.ok(chunks > 100, `only ${chunks} chunks`);
   assert.ok(maxChunk <= 256 * 1024, `a chunk of ${maxChunk} bytes`);

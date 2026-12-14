@@ -9,7 +9,7 @@
 // on the job row (project_item_state = "<project>:<status>"), so anything that
 // failed - Science down, refused for now - is simply still pending and is tried
 // again later (project_item_retry_at spaces the retries out: every background
-// call is audit-logged by core). Removals wait in abcfold_item_removals until
+// call is audit-logged by core). Removals wait in bindcraft2_item_removals until
 // done.
 //
 // Jobs created before jobs had projects go into Science's "Project template"
@@ -22,8 +22,8 @@
 // bound to the job's owner (see moduleCall.js).
 const ITEM_TYPE = 'job';
 const RETRY_MINUTES = 15;
-// Opens ABCFold's tab (Science's contract: an in-app path).
-const ITEM_LINK = '/dashboard?tab=abcfold';
+// Opens BindCraft2's tab (Science's contract: an in-app path).
+const ITEM_LINK = '/dashboard?tab=bindcraft2';
 
 function wantedState(job) {
   return `${job.project_id}:${job.status}`;
@@ -33,7 +33,7 @@ function itemBody(job) {
   return {
     item_type: ITEM_TYPE,
     item_id: String(job.id),
-    title: job.in_template ? `ABCFold job ${job.id}` : `J${job.job_number} ${job.name}`.slice(0, 255),
+    title: job.in_template ? `BindCraft2 job ${job.id}` : `J${job.job_number} ${job.name}`.slice(0, 255),
     status: job.status,
     link: ITEM_LINK
   };
@@ -57,11 +57,11 @@ async function registerItem(call, conn, job) {
   // (A template answer listing the item as skipped is final too:
   // 'in_another_project' means it is registered elsewhere already.)
   if (r.ok || r.status === 409) {
-    await conn.query('UPDATE abcfold_jobs SET project_item_state = ?, project_item_retry_at = NULL WHERE id = ?', [state, job.id]);
+    await conn.query('UPDATE bindcraft2_jobs SET project_item_state = ?, project_item_retry_at = NULL WHERE id = ?', [state, job.id]);
     return 'ok';
   }
   await conn.query(
-    `UPDATE abcfold_jobs SET project_item_retry_at = DATE_ADD(NOW(), INTERVAL ${RETRY_MINUTES} MINUTE) WHERE id = ?`,
+    `UPDATE bindcraft2_jobs SET project_item_retry_at = DATE_ADD(NOW(), INTERVAL ${RETRY_MINUTES} MINUTE) WHERE id = ?`,
     [job.id]
   );
   return 'failed';
@@ -73,7 +73,7 @@ const DUE_SQL = '(project_item_retry_at IS NULL OR project_item_retry_at <= NOW(
 // Science answers they stay as they are, and this is tried again.
 async function moveToTemplate(call, conn, ownerId) {
   const jobs = await conn.query(
-    `SELECT id FROM abcfold_jobs WHERE owner_id = ? AND project_id IS NULL AND ${DUE_SQL} ORDER BY id`,
+    `SELECT id FROM bindcraft2_jobs WHERE owner_id = ? AND project_id IS NULL AND ${DUE_SQL} ORDER BY id`,
     [ownerId]
   );
   if (jobs.length === 0) return 0;
@@ -83,13 +83,13 @@ async function moveToTemplate(call, conn, ownerId) {
   const templateId = r.ok && r.data ? Number(r.data.id) : 0;
   if (!templateId) {
     await conn.query(
-      `UPDATE abcfold_jobs SET project_item_retry_at = DATE_ADD(NOW(), INTERVAL ${RETRY_MINUTES} MINUTE) WHERE id IN (${marks})`,
+      `UPDATE bindcraft2_jobs SET project_item_retry_at = DATE_ADD(NOW(), INTERVAL ${RETRY_MINUTES} MINUTE) WHERE id IN (${marks})`,
       ids
     );
     return 0;
   }
   await conn.query(
-    `UPDATE abcfold_jobs SET project_id = ?, in_template = 1, project_item_state = NULL, project_item_retry_at = NULL
+    `UPDATE bindcraft2_jobs SET project_id = ?, in_template = 1, project_item_state = NULL, project_item_retry_at = NULL
        WHERE project_id IS NULL AND id IN (${marks})`,
     [templateId, ...ids]
   );
@@ -101,7 +101,7 @@ async function moveToTemplate(call, conn, ownerId) {
 async function queueRemoval(conn, job) {
   if (!job.project_id) return;
   await conn.query(
-    'INSERT INTO abcfold_item_removals (owner_id, project_id, item_id, from_template) VALUES (?, ?, ?, ?)',
+    'INSERT INTO bindcraft2_item_removals (owner_id, project_id, item_id, from_template) VALUES (?, ?, ?, ?)',
     [job.owner_id, job.project_id, String(job.id), job.in_template ? 1 : 0]
   );
 }
@@ -110,7 +110,7 @@ async function queueRemoval(conn, job) {
 // (or no longer any access to it, which nothing here can change).
 async function removeItems(call, conn, ownerId) {
   const rows = await conn.query(
-    'SELECT * FROM abcfold_item_removals WHERE owner_id = ? AND (retry_at IS NULL OR retry_at <= NOW()) ORDER BY id LIMIT 20',
+    'SELECT * FROM bindcraft2_item_removals WHERE owner_id = ? AND (retry_at IS NULL OR retry_at <= NOW()) ORDER BY id LIMIT 20',
     [ownerId]
   );
   for (const row of rows) {
@@ -119,10 +119,10 @@ async function removeItems(call, conn, ownerId) {
     // The template routes are newer than the rest of Science: a 404 there is
     // "not there yet", worth retrying.
     if (r.ok || (!row.from_template && (r.status === 404 || r.status === 409))) {
-      await conn.query('DELETE FROM abcfold_item_removals WHERE id = ?', [row.id]);
+      await conn.query('DELETE FROM bindcraft2_item_removals WHERE id = ?', [row.id]);
     } else {
       await conn.query(
-        `UPDATE abcfold_item_removals SET retry_at = DATE_ADD(NOW(), INTERVAL ${RETRY_MINUTES} MINUTE) WHERE id = ?`,
+        `UPDATE bindcraft2_item_removals SET retry_at = DATE_ADD(NOW(), INTERVAL ${RETRY_MINUTES} MINUTE) WHERE id = ?`,
         [row.id]
       );
     }
@@ -139,15 +139,15 @@ const PENDING_SQL = `project_id IS NOT NULL
 async function syncOwnerItems(call, conn, ownerId) {
   await moveToTemplate(call, conn, ownerId);
   await removeItems(call, conn, ownerId);
-  const jobs = await conn.query(`SELECT * FROM abcfold_jobs WHERE owner_id = ? AND ${PENDING_SQL} ORDER BY id LIMIT 20`, [ownerId]);
+  const jobs = await conn.query(`SELECT * FROM bindcraft2_jobs WHERE owner_id = ? AND ${PENDING_SQL} ORDER BY id LIMIT 20`, [ownerId]);
   for (const job of jobs) await registerItem(call, conn, job);
 }
 
 // Users who have something pending.
 async function ownersWithPendingItems(conn) {
   const rows = await conn.query(
-    `SELECT owner_id FROM abcfold_jobs WHERE (${PENDING_SQL}) OR (project_id IS NULL AND ${DUE_SQL})
-     UNION SELECT owner_id FROM abcfold_item_removals WHERE retry_at IS NULL OR retry_at <= NOW()`
+    `SELECT owner_id FROM bindcraft2_jobs WHERE (${PENDING_SQL}) OR (project_id IS NULL AND ${DUE_SQL})
+     UNION SELECT owner_id FROM bindcraft2_item_removals WHERE retry_at IS NULL OR retry_at <= NOW()`
   );
   return rows.map(r => r.owner_id);
 }

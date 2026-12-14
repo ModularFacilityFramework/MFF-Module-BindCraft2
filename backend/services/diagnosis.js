@@ -104,7 +104,7 @@ async function logOf(jobDir, name) {
 // is not with Slurm.
 async function diagnose(job, slurm) {
   const stage = job.status === DRAFT ? 'draft: not sent to Slurm'
-    : job.status === QUEUED ? 'queued: waiting in ABCFold for a free place'
+    : job.status === QUEUED ? 'queued: waiting in BindCraft2 for a free place'
       : job.slurm_job_id ? 'sent to Slurm' : 'not sent to Slurm';
   const [stderr, stdout] = await Promise.all([logOf(job.output_dir, 'slurm.err'), logOf(job.output_dir, 'slurm.out')]);
   let live = null;

@@ -161,7 +161,7 @@ async function recordReport(conn, job) {
   if (!report) return;
   const stored = JSON.stringify(report);
   if (stored !== job.msa_sources) {
-    await conn.query('UPDATE abcfold_jobs SET msa_sources = ? WHERE id = ?', [stored, job.id]);
+    await conn.query('UPDATE bindcraft2_jobs SET msa_sources = ? WHERE id = ?', [stored, job.id]);
   }
 }
 

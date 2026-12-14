@@ -5,7 +5,7 @@
 const express = require('express');
 const manifest = require('../module.manifest.json');
 const createPool = require('./config/database');
-const buildAbcfoldRouter = require('./routes/abcfoldRoutes');
+const buildBindcraft2Router = require('./routes/bindcraft2Routes');
 const buildDatabaseRouter = require('./routes/databaseRoutes');
 const { createQueueTicker } = require('./services/queueTicker');
 const { ensureSchema } = require('./services/ensureSchema');
@@ -21,7 +21,7 @@ module.exports = function register(coreApi) {
   // queue tick runs - a missing column otherwise breaks every query using it.
   const schemaReady = ensureSchema(moduleApi.pool);
   router.use((req, res, next) => { schemaReady.then(() => next(), () => next()); });
-  router.use(buildAbcfoldRouter(moduleApi));
+  router.use(buildBindcraft2Router(moduleApi));
   router.use(buildDatabaseRouter(moduleApi));
   // Moves every user's job queue on by itself - no browser needed (see
   // services/queueTicker.js; needs "actsAsUsers" in the manifest).

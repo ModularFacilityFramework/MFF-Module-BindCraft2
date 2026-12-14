@@ -58,7 +58,7 @@ function extractRunParams(body) {
 // this ever changes.
 // (TERMINAL_STATES comes from services/jobStates.js, shared with the queue.)
 
-// Used whenever a user has no abcfold_settings row yet, so GET always
+// Used whenever a user has no bindcraft2_settings row yet, so GET always
 // returns something PUT can upsert without the frontend special-casing
 // "no settings saved yet" vs "existing settings". default_partition/
 // default_cpus_per_task/default_mem/default_time are this module's OWN
@@ -223,7 +223,7 @@ async function resolveClusterResources(coreApi, req, settings, gpuCount) {
   return { partitions, partition, gres, slurmError, slurmErrorStatus, slurmErrorMessage };
 }
 
-// This site's own values, from core's configuration (MODULE_ABCFOLD_*).
+// This site's own values, from core's configuration (MODULE_BINDCRAFT2_*).
 function siteConfig(coreApi) {
   return (typeof coreApi.getModuleConfig === 'function' && coreApi.getModuleConfig()) || {};
 }
@@ -373,7 +373,7 @@ async function buildJobArtifacts(coreApi, req, conn, body, jobNumber, { preview 
     return { error: { status: 400, body: { error: 'A custom template is a file in your own workspace, and you have no storage.' } } };
   }
 
-  const settingsRows = await conn.query('SELECT * FROM abcfold_settings WHERE owner_id = ?', [ownerId]);
+  const settingsRows = await conn.query('SELECT * FROM bindcraft2_settings WHERE owner_id = ?', [ownerId]);
   const settings = settingsRows[0] || DEFAULT_SETTINGS;
   const { partition, gres } = await resolveClusterResources(coreApi, req, settings, requestedGpuCount);
 
@@ -471,7 +471,7 @@ function advanceUserQueueInBackground(coreApi, req) {
       conn = await coreApi.pool.getConnection();
       await advanceUserQueue(coreApi, req, conn);
     } catch (err) {
-      console.error('abcfold: advancing the job queue failed:', err.message);
+      console.error('bindcraft2: advancing the job queue failed:', err.message);
     } finally {
       if (conn) conn.release();
     }
@@ -487,7 +487,7 @@ function syncItemsInBackground(coreApi, req) {
       conn = await coreApi.pool.getConnection();
       await syncOwnerItems(requestActor(coreApi, req).science, conn, req.user.id);
     } catch (err) {
-      console.error('abcfold: updating project items failed:', err.message);
+      console.error('bindcraft2: updating project items failed:', err.message);
     } finally {
       if (conn) conn.release();
     }
@@ -522,7 +522,7 @@ async function whyCannotRead(coreApi, req, job) {
 // The job, if the caller may read it; otherwise answers the request and
 // returns null. Its files are read from the folder recorded on it.
 async function findVisibleJob(coreApi, req, res, conn) {
-  const rows = await conn.query('SELECT * FROM abcfold_jobs WHERE id = ?', [req.params.id]);
+  const rows = await conn.query('SELECT * FROM bindcraft2_jobs WHERE id = ?', [req.params.id]);
   const hidden = await whyCannotRead(coreApi, req, rows[0]);
   if (hidden) {
     res.status(hidden.status).json(hidden.body);
@@ -547,7 +547,7 @@ async function ownerNames(coreApi) {
 // Whose job this request may change: its owner's own, or anyone's for an
 // administrator or developer. null = no such job for this person.
 async function actableOwner(conn, req) {
-  const rows = await conn.query('SELECT owner_id FROM abcfold_jobs WHERE id = ?', [req.params.id]);
+  const rows = await conn.query('SELECT owner_id FROM bindcraft2_jobs WHERE id = ?', [req.params.id]);
   if (rows.length === 0) return null;
   return rows[0].owner_id === req.user.id || isStaff(req.user) ? rows[0].owner_id : null;
 }
@@ -585,8 +585,8 @@ function chainCopiesOf(runParams) {
 // ownerId null = whoever owns it (administrators and developers reading).
 async function jobWithQueuePosition(conn, jobId, ownerId) {
   const rows = ownerId === null
-    ? await conn.query('SELECT * FROM abcfold_jobs WHERE id = ?', [jobId])
-    : await conn.query('SELECT * FROM abcfold_jobs WHERE id = ? AND owner_id = ?', [jobId, ownerId]);
+    ? await conn.query('SELECT * FROM bindcraft2_jobs WHERE id = ?', [jobId])
+    : await conn.query('SELECT * FROM bindcraft2_jobs WHERE id = ? AND owner_id = ?', [jobId, ownerId]);
   if (rows.length === 0) return null;
   const job = rows[0];
   const positions = job.status === QUEUED ? await createStore(conn).queuePositions(job.owner_id) : null;
@@ -603,12 +603,12 @@ async function jobWithQueuePosition(conn, jobId, ownerId) {
 module.exports = function buildRouter(coreApi) {
   const router = express.Router();
 
-  // GET /api/abcfold/settings - the caller's own sbatch/ABCFold defaults,
+  // GET /api/bindcraft2/settings - the caller's own sbatch/ABCFold defaults,
   // plus read-only account/email/cluster-resource info and a script preview.
   router.get('/settings', coreApi.authenticateToken, coreApi.requirePage(['setup', 'run']), async (req, res) => {
     const conn = await coreApi.pool.getConnection();
     try {
-      const rows = await conn.query('SELECT * FROM abcfold_settings WHERE owner_id = ?', [req.user.id]);
+      const rows = await conn.query('SELECT * FROM bindcraft2_settings WHERE owner_id = ?', [req.user.id]);
       const settings = rows[0] || { ...DEFAULT_SETTINGS, owner_id: req.user.id };
       res.json(await buildSettingsResponse(coreApi, req, settings));
     } catch (err) {
@@ -618,7 +618,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // PUT /api/abcfold/settings - upsert on owner_id
+  // PUT /api/bindcraft2/settings - upsert on owner_id
   router.put('/settings', coreApi.authenticateToken, coreApi.requirePage('setup'), async (req, res) => {
     const values = normalizeSettings(req.body || {});
     try {
@@ -633,11 +633,11 @@ module.exports = function buildRouter(coreApi) {
       const placeholders = columns.map(() => '?').join(', ');
       const updateClause = SETTINGS_FIELDS.map(f => `${f} = VALUES(${f})`).join(', ');
       await conn.query(
-        `INSERT INTO abcfold_settings (${columns.join(', ')}) VALUES (${placeholders})
+        `INSERT INTO bindcraft2_settings (${columns.join(', ')}) VALUES (${placeholders})
          ON DUPLICATE KEY UPDATE ${updateClause}`,
         [req.user.id, ...SETTINGS_FIELDS.map(f => values[f])]
       );
-      const rows = await conn.query('SELECT * FROM abcfold_settings WHERE owner_id = ?', [req.user.id]);
+      const rows = await conn.query('SELECT * FROM bindcraft2_settings WHERE owner_id = ?', [req.user.id]);
       res.json(await buildSettingsResponse(coreApi, req, rows[0]));
     } catch (err) {
       res.status(500).json({ error: 'Failed to save settings', message: err.message });
@@ -646,7 +646,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // PUT /api/abcfold/site-settings - the settings of the whole site; only
+  // PUT /api/bindcraft2/site-settings - the settings of the whole site; only
   // administrators and developers. { modelParams: "<folder>" } ("" clears it).
   router.put('/site-settings', coreApi.authenticateToken, coreApi.requirePage('setup'), async (req, res) => {
     if (!isStaff(req.user)) return res.status(403).json({ error: 'Only administrators and developers can change this.' });
@@ -665,7 +665,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // POST /api/abcfold/settings/preview - regenerates the sbatch preview from
+  // POST /api/bindcraft2/settings/preview - regenerates the sbatch preview from
   // whatever's currently in the Setup tab's form, without saving anything.
   // Lets the preview update live as the user edits fields, instead of only
   // refreshing after a real Save.
@@ -677,7 +677,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs - the caller's own jobs, list view; administrators
+  // GET /api/bindcraft2/jobs - the caller's own jobs, list view; administrators
   // and developers get everyone's, each with its owner's name. Queued jobs
   // carry queue_position (1 = next to be sent, in the owner's own queue). The
   // Results tab polls this while anything is queued or running, so this is
@@ -689,7 +689,7 @@ module.exports = function buildRouter(coreApi) {
     try {
       const staff = isStaff(req.user);
       const columns = 'id, owner_id, job_number, name, run_name, status, slurm_job_id, models_selected, homo_copies, failure_reason, exit_code, queued_at, created_at, project_id, in_template, run_params';
-      const rows = await conn.query(`SELECT ${columns} FROM abcfold_jobs ORDER BY created_at DESC`);
+      const rows = await conn.query(`SELECT ${columns} FROM bindcraft2_jobs ORDER BY created_at DESC`);
       const store = createStore(conn);
       const positions = new Map(); // owner id -> that owner's queue positions
       for (const ownerId of new Set(rows.filter(r => r.status === QUEUED).map(r => r.owner_id))) {
@@ -729,7 +729,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id - full draft, ownership check baked into the
+  // GET /api/bindcraft2/jobs/:id - full draft, ownership check baked into the
   // WHERE clause so this never reveals whether another user's job exists
   // (administrators and developers may read anyone's).
   router.get('/jobs/:id', coreApi.authenticateToken, coreApi.requirePage('results'), async (req, res) => {
@@ -749,7 +749,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // POST /api/abcfold/jobs/preview - same validation and generation as
+  // POST /api/bindcraft2/jobs/preview - same validation and generation as
   // POST /jobs, but touches neither the database nor the filesystem. Lets
   // the Run tab show (and let the user edit) a real sbatch script before
   // ever creating a job, the same live-preview pattern already used by
@@ -773,7 +773,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // POST /api/abcfold/jobs - generates the AF3 input JSON, abcfold command,
+  // POST /api/bindcraft2/jobs - generates the AF3 input JSON, abcfold command,
   // and sbatch script, persists them, and immediately submits to Slurm in
   // the same request - no separate draft-review step. The script and the input
   // file name are always the server's own; nothing the caller sends for either
@@ -793,11 +793,11 @@ module.exports = function buildRouter(coreApi) {
       // id - shown to the user as "J<jobNumber>" and used to name this job's
       // own workDir, under this module's own subfolder of the user's core
       // workspace (workspace.path is just the user's raw core-provisioned
-      // directory - core has no notion of "module-ABCFold" inside it).
+      // directory - core has no notion of "module-BindCraft2" inside it).
       // Worked out before the artifacts so it can also be the run-name
       // fallback (see services/runName.js).
       const numberRows = await conn.query(
-        'SELECT COALESCE(MAX(job_number), 0) + 1 AS nextNumber FROM abcfold_jobs WHERE owner_id = ?',
+        'SELECT COALESCE(MAX(job_number), 0) + 1 AS nextNumber FROM bindcraft2_jobs WHERE owner_id = ?',
         [req.user.id]
       );
       const jobNumber = numberRows[0].nextNumber;
@@ -814,7 +814,7 @@ module.exports = function buildRouter(coreApi) {
       const workDir = jobFolder(storage, req.user.id, jobNumber, target.projectId);
 
       const result = await conn.query(
-        `INSERT INTO abcfold_jobs
+        `INSERT INTO bindcraft2_jobs
           (owner_id, job_number, name, run_name, status, queued_at, run_params, project_id, failure_reason, exit_code, models_selected, homo_copies, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script, script_built, msa_config)
          VALUES (?, ?, ?, ?, 'queued', NOW(3), ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
         [req.user.id, jobNumber, name, runName, JSON.stringify(extractRunParams(req.body)), target.projectId, models.join(','), copies, workDir, inputJsonFilename, JSON.stringify(af3Input, null, 2), abcfoldCommand, sbatchScript, msaConfig]
@@ -837,7 +837,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // POST /api/abcfold/jobs/:id/submit - resubmit AND edit-while-queued. For a
+  // POST /api/bindcraft2/jobs/:id/submit - resubmit AND edit-while-queued. For a
   // job that is stuck in status='draft' (could not be sent), one that already
   // reached Slurm and finished (TERMINAL_STATES - failed, was cancelled, or
   // even completed and someone wants to run it again), or one that is still
@@ -867,7 +867,7 @@ module.exports = function buildRouter(coreApi) {
       if (ownerId === null) return res.status(404).json({ error: 'Job not found' });
       const own = ownerId === req.user.id;
       const changed = await withOwnerLock(createStore(conn), ownerId, 10, async () => {
-        const jobRows = await conn.query('SELECT * FROM abcfold_jobs WHERE id = ? AND owner_id = ?', [req.params.id, ownerId]);
+        const jobRows = await conn.query('SELECT * FROM bindcraft2_jobs WHERE id = ? AND owner_id = ?', [req.params.id, ownerId]);
         if (jobRows.length === 0) return { status: 404, body: { error: 'Job not found' } };
         const existingJob = jobRows[0];
         if (existingJob.slurm_job_id && !TERMINAL_STATES.includes(existingJob.status)) {
@@ -906,7 +906,7 @@ module.exports = function buildRouter(coreApi) {
         }
         if (moves) await queueRemoval(conn, existingJob);
         await conn.query(
-          `UPDATE abcfold_jobs
+          `UPDATE bindcraft2_jobs
             SET project_id = ?, in_template = 0, project_item_state = NULL, project_item_retry_at = NULL, name = ?, run_name = ?, status = 'queued', queued_at = COALESCE(?, NOW(3)), slurm_job_id = NULL,
                 models_selected = ?, homo_copies = ?, failure_reason = NULL, exit_code = NULL, run_params = ?,
                 input_json_filename = ?, input_json = ?, abcfold_command = ?, sbatch_script = ?, script_built = 1,
@@ -935,7 +935,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // POST /api/abcfold/jobs/:id/cancel - takes a QUEUED job out of the queue
+  // POST /api/bindcraft2/jobs/:id/cancel - takes a QUEUED job out of the queue
   // before it is sent: it becomes CANCELLED (a finished state - it can be
   // resubmitted, cloned or deleted like any other), and the jobs behind it
   // move up. A job that is already with Slurm cannot be cancelled from here
@@ -948,13 +948,13 @@ module.exports = function buildRouter(coreApi) {
       const ownerId = await actableOwner(conn, req);
       if (ownerId === null) return res.status(404).json({ error: 'Job not found' });
       const cancelled = await withOwnerLock(createStore(conn), ownerId, 10, async () => {
-        const jobRows = await conn.query('SELECT * FROM abcfold_jobs WHERE id = ? AND owner_id = ?', [req.params.id, ownerId]);
+        const jobRows = await conn.query('SELECT * FROM bindcraft2_jobs WHERE id = ? AND owner_id = ?', [req.params.id, ownerId]);
         if (jobRows.length === 0) return { status: 404, body: { error: 'Job not found' } };
         if (jobRows[0].status !== QUEUED) {
           return { status: 409, body: { error: 'Only a queued job can be cancelled here - this one is not waiting any more' } };
         }
         await conn.query(
-          "UPDATE abcfold_jobs SET status = 'CANCELLED', queued_at = NULL, failure_reason = ?, exit_code = NULL WHERE id = ?",
+          "UPDATE bindcraft2_jobs SET status = 'CANCELLED', queued_at = NULL, failure_reason = ?, exit_code = NULL WHERE id = ?",
           ['Cancelled before it was sent to Slurm.', jobRows[0].id]
         );
         return { id: jobRows[0].id };
@@ -970,7 +970,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // DELETE /api/abcfold/jobs/:id - removes a job's own folder and its DB
+  // DELETE /api/bindcraft2/jobs/:id - removes a job's own folder and its DB
   // row. Same ownership + in-flight guard as POST /jobs/:id/submit above -
   // can't delete something still running on the cluster (409), but a
   // 'draft' job (never reached Slurm, or failed to submit) is freely
@@ -985,7 +985,7 @@ module.exports = function buildRouter(coreApi) {
       if (ownerId === null) return res.status(404).json({ error: 'Job not found' });
       // under the owner's queue lock: a queued job cannot be sent while it is removed
       const removed = await withOwnerLock(createStore(conn), ownerId, 10, async () => {
-        const jobRows = await conn.query('SELECT * FROM abcfold_jobs WHERE id = ? AND owner_id = ?', [req.params.id, ownerId]);
+        const jobRows = await conn.query('SELECT * FROM bindcraft2_jobs WHERE id = ? AND owner_id = ?', [req.params.id, ownerId]);
         if (jobRows.length === 0) return { status: 404, body: { error: 'Job not found' } };
         const job = jobRows[0];
         if (job.slurm_job_id && !TERMINAL_STATES.includes(job.status)) {
@@ -1000,7 +1000,7 @@ module.exports = function buildRouter(coreApi) {
         // Its project item goes too (kept as a pending removal until Science
         // has done it).
         await queueRemoval(conn, job);
-        await conn.query('DELETE FROM abcfold_jobs WHERE id = ?', [job.id]);
+        await conn.query('DELETE FROM bindcraft2_jobs WHERE id = ?', [job.id]);
         return {};
       });
       if (!removed.locked) return res.status(409).json({ error: 'Your job queue is busy - try again in a moment' });
@@ -1014,7 +1014,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/status - live status from the Slurm module
+  // GET /api/bindcraft2/jobs/:id/status - live status from the Slurm module
   // (slurmClient.getJobStatus()), and refreshes this job's cached status
   // column so the list view stays reasonably fresh without polling Slurm
   // for every job every time.
@@ -1043,7 +1043,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/diagnosis - everything needed to say why a job
+  // GET /api/bindcraft2/jobs/:id/diagnosis - everything needed to say why a job
   // went wrong, read-only (services/diagnosis.js): its settings, state, exit
   // code, what Slurm says and the end of slurm.err / slurm.out. For the
   // caller's own jobs; administrators and developers may ask about anyone's.
@@ -1068,7 +1068,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/msa - where each chain's MSA came from, for a
+  // GET /api/bindcraft2/jobs/:id/msa - where each chain's MSA came from, for a
   // job that used the shared MSA library: the job's own report while its
   // folder has one, else the copy kept on the job. { usesLibrary, report }.
   router.get('/jobs/:id/msa', coreApi.authenticateToken, coreApi.requirePage('results'), async (req, res) => {
@@ -1093,7 +1093,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/scores - the confidence scores of every model,
+  // GET /api/bindcraft2/jobs/:id/scores - the confidence scores of every model,
   // in one shape for all engines (services/scores.js). Ranking scores are each
   // engine's own and are not comparable between engines. Also for other
   // modules (callModule with the user's token). `status` says whether the job
@@ -1122,7 +1122,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/files - filenames currently in the job's own
+  // GET /api/bindcraft2/jobs/:id/files - filenames currently in the job's own
   // workDir (job.output_dir), read straight off disk. The Slurm module
   // provides no file-listing route at all anymore - it never reads workDir,
   // so it can't serve its contents back (docs/MFF-Module-SLURM_slurm-config.md).
@@ -1161,7 +1161,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/download?file=<relative path> - hands back
+  // GET /api/bindcraft2/jobs/:id/download?file=<relative path> - hands back
   // one file's raw content, read straight off disk from job.output_dir
   // (see GET /jobs/:id/files above - same reasoning, the Slurm module
   // provides no download route either, and the same not-gated-on-
@@ -1232,7 +1232,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // POST /api/abcfold/jobs/:id/download-ticket - the first half of "Download
+  // POST /api/bindcraft2/jobs/:id/download-ticket - the first half of "Download
   // all": mints the short-lived ticket the archive link carries. Exactly the
   // checks of the single-file download above (login, the Results page, the
   // job must be the caller's own); the archive itself is then served by
@@ -1250,7 +1250,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/download-all/:ticket - ALL of the job's files as
+  // GET /api/bindcraft2/jobs/:id/download-all/:ticket - ALL of the job's files as
   // one zip, folder structure kept (under a top folder "J<number>-<name>"),
   // streamed: files are read, compressed and sent in chunks, never held in
   // memory, so large outputs are fine. No authenticateToken here on purpose
@@ -1269,7 +1269,7 @@ module.exports = function buildRouter(coreApi) {
     let entries;
     const conn = await coreApi.pool.getConnection();
     try {
-      const jobRows = await conn.query('SELECT id, job_number, name, run_name, output_dir FROM abcfold_jobs WHERE id = ?', [req.params.id]);
+      const jobRows = await conn.query('SELECT id, job_number, name, run_name, output_dir FROM bindcraft2_jobs WHERE id = ?', [req.params.id]);
       if (jobRows.length === 0) return res.status(404).json({ error: 'Job not found' });
       job = jobRows[0];
     } catch (err) {
@@ -1311,7 +1311,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // POST /api/abcfold/jobs/:id/report-ticket - mints the ticket the Report
+  // POST /api/bindcraft2/jobs/:id/report-ticket - mints the ticket the Report
   // tab's iframe URL carries. 404 when the job's folder has no index.html
   // (ABCFold writes it only with visualizations on), so the tab can say so.
   router.post('/jobs/:id/report-ticket', coreApi.authenticateToken, coreApi.requirePage('results'), async (req, res) => {
@@ -1335,7 +1335,7 @@ module.exports = function buildRouter(coreApi) {
     }
   });
 
-  // GET /api/abcfold/jobs/:id/report/:ticket/<any path inside output/> -
+  // GET /api/bindcraft2/jobs/:id/report/:ticket/<any path inside output/> -
   // the job's output/ folder as a static site, for the Report iframe. No
   // authenticateToken: the ticket is the credential (see above). Read-only,
   // and confined to the job's output/ subfolder (job.output_dir is the whole
@@ -1368,7 +1368,7 @@ module.exports = function buildRouter(coreApi) {
     let conn;
     try {
       conn = await coreApi.pool.getConnection();
-      const jobRows = await conn.query('SELECT output_dir FROM abcfold_jobs WHERE id = ?', [req.params.id]);
+      const jobRows = await conn.query('SELECT output_dir FROM bindcraft2_jobs WHERE id = ?', [req.params.id]);
       if (jobRows.length === 0) return res.status(404).json({ error: 'Job not found' });
       jobDir = jobRows[0].output_dir;
     } catch (err) {

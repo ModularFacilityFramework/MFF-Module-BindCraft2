@@ -38,7 +38,7 @@ test('the script preview on the Setup tab starts closed and stays as it was left
 test('the Setup tab keeps an unsaved model parameters folder as a draft and saves it without asking', () => {
   const setup = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'components', 'SetupTab.js'), 'utf8');
   assert.match(setup, /usePageState\(coreApi, 'setup\.modelParamsDraft', null,/);
-  assert.match(setup, /api\.put\('\/abcfold\/site-settings', \{ modelParams: value \}\)/);
+  assert.match(setup, /api\.put\('\/bindcraft2\/site-settings', \{ modelParams: value \}\)/);
   assert.match(setup, /form\.modelParams\.canEdit \?/);
   // administrators see what is wrong with the folder, in the error colour
   assert.match(setup, /form\.modelParams\.problem && <p className=\{styles\.fieldError\}>/);

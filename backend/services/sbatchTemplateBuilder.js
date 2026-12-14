@@ -1,4 +1,4 @@
-// Builds the sbatch script text for a job draft. abcfoldRoutes.js's POST
+// Builds the sbatch script text for a job draft. bindcraft2Routes.js's POST
 // /jobs/:id/submit writes this text to disk itself, as workDir/submit.sh -
 // the Slurm module requires workDir to already exist with that exact
 // script (and any input files) in place before it will submit it
@@ -12,7 +12,7 @@
 // gres/cpusPerTask/mem/time - see buildSbatchScript's own params) is NOT a
 // constant like this: partition comes from live cluster detection, the
 // rest are this module's own configured defaults, both resolved by the
-// caller (backend/routes/abcfoldRoutes.js's resolveClusterResources())
+// caller (backend/routes/bindcraft2Routes.js's resolveClusterResources())
 // before this function ever runs - this file just writes out whatever it's
 // handed.
 const path = require('path');
@@ -53,7 +53,7 @@ function buildSbatchScript({ slug, settings, abcfoldCommand, preparedCommand, ou
     // that detection itself came back empty), gres is computed directly
     // from the requested GPU count. cpus-per-task/mem/time are this
     // module's own configured resource request (Setup tab), not looked
-    // up from anywhere - see backend/routes/abcfoldRoutes.js's
+    // up from anywhere - see backend/routes/bindcraft2Routes.js's
     // resolveClusterResources().
     `#SBATCH --partition=${fields.partition(resources.partition)}`,
     `#SBATCH --gres=gpu:${fields.gpus(String(resources.gres).replace(/^gpu:/, ''))}`,
@@ -125,7 +125,7 @@ module.exports = { buildSbatchScript };
 // the site and the job's environment do not say where the program is, a
 // throwaway interactive shell is asked for its path alone; what else that
 // shell prints is dropped. Their hooks are not written for `set -u`.
-// env_manager is 'micromamba' or 'conda' (checked in abcfoldRoutes.js).
+// env_manager is 'micromamba' or 'conda' (checked in bindcraft2Routes.js).
 function activation(manager, envName, site) {
   /* eslint-disable no-template-curly-in-string */
   const ask = (format, values, lines) => `$(bash -ic 'printf "${format}" ${values}' 2>/dev/null </dev/null | tail -n ${lines})`;

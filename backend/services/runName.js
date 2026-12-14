@@ -18,7 +18,7 @@
 // change to AF3's rule has to be mirrored here.
 //
 // The user's own name is never changed - it is what the app shows and what
-// the job list carries; this is stored beside it as abcfold_jobs.run_name.
+// the job list carries; this is stored beside it as bindcraft2_jobs.run_name.
 function sanitiseRunName(name) {
   return String(name === undefined || name === null ? '' : name)
     .replace(/ /g, '_')

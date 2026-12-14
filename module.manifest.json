@@ -1,9 +1,9 @@
 {
-  "id": "abcfold",
-  "label": "ABCFold",
-  "version": "0.1.164",
-  "tablePrefix": "abcfold_",
-  "mountPath": "/abcfold",
+  "id": "bindcraft2",
+  "label": "BindCraft2",
+  "version": "0.1.2",
+  "tablePrefix": "bindcraft2_",
+  "mountPath": "/bindcraft2",
   "accessLevels": true,
   "pages": [
     {

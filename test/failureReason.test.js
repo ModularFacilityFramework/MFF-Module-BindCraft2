@@ -7,7 +7,7 @@ const path = require('path');
 const { readLogTail, describeFailure } = require('../backend/services/failureReason');
 
 async function tempDir() {
-  return fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-failure-'));
+  return fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-failure-'));
 }
 
 test('quotes the last lines of slurm.err and the exit code', async () => {

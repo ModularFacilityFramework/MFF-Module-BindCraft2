@@ -1,6 +1,6 @@
 // The genetic databases panel. The AlphaPulldown module owns the databases and
 // their updater; these routes only pass the caller's request on to it, as that
-// caller. ABCFold cannot list it in "requires" (it requires ABCFold), so the
+// caller. This module cannot list it in "requires" (AlphaPulldown requires ABCFold), so the
 // manifest names it in "optionalCalls" for the page "databases": from core
 // v0.1.316, holding that page is enough. On an older core the user also needs
 // their own access to AlphaPulldown.
@@ -30,7 +30,7 @@ function buildDatabaseRouter(coreApi) {
       const said = result.data && typeof result.data.error === 'string' ? result.data.error : null;
       return res.status(result.status).json({ error: said || (result.status === 404 ? NO_ACCESS : result.error) });
     } catch (err) {
-      console.error('[abcfold] genetic databases request failed:', err.message);
+      console.error('[bindcraft2] genetic databases request failed:', err.message);
       return res.status(500).json({ error: 'The request could not be passed on.' });
     }
   };

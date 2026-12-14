@@ -1,5 +1,5 @@
 // Setup tab - sbatch/cluster and ABCFold defaults, one row per user
-// (GET/PUT /abcfold/settings). Only ever touches core through the coreApi
+// (GET/PUT /bindcraft2/settings). Only ever touches core through the coreApi
 // prop - see docs/MFF-Core_module-core-api.md for the contract.
 import React, { useEffect, useRef, useState } from 'react';
 import { usePageState } from '../usePageState';
@@ -13,7 +13,7 @@ const FIELDS = [
 
 // This module's own resource request - not looked up from anywhere, just
 // what an ABCFold job actually needs to run (see backend/db/schema.sql's
-// abcfold_settings table comment). Partition is handled separately, as a
+// bindcraft2_settings table comment). Partition is handled separately, as a
 // dropdown built from live cluster data when there is any (see the
 // Partition field below) - these three are always used as typed.
 const RESOURCE_FIELDS = [
@@ -60,7 +60,7 @@ function SetupTab({ coreApi, readOnly }) {
   const [folderMessage, setFolderMessage] = useState({ text: '', ok: false });
 
   useEffect(() => {
-    api.get('/abcfold/settings')
+    api.get('/bindcraft2/settings')
       .then(res => {
         const data = res.data;
         // If the saved default_partition isn't one of the live cluster's
@@ -91,7 +91,7 @@ function SetupTab({ coreApi, readOnly }) {
   }, [api]);
 
   function refreshPreview() {
-    return api.post('/abcfold/settings/preview', form)
+    return api.post('/bindcraft2/settings/preview', form)
       .then(res => setForm(f => (f ? { ...f, sbatchPreview: res.data.sbatchPreview } : f)))
       .catch(() => {});
   }
@@ -130,7 +130,7 @@ function SetupTab({ coreApi, readOnly }) {
     if (readOnly) return;
     setSaving(true);
     setError('');
-    api.put('/abcfold/settings', form)
+    api.put('/bindcraft2/settings', form)
       .then(res => {
         dirtyRef.current = false;
         setSavedDraft(null);
@@ -145,13 +145,13 @@ function SetupTab({ coreApi, readOnly }) {
     if (readOnly) return;
     setFolderSaving(true);
     setFolderMessage({ text: '', ok: false });
-    api.put('/abcfold/site-settings', { modelParams: value })
+    api.put('/bindcraft2/site-settings', { modelParams: value })
       .then(res => {
         setFolderDraft(null);
         setForm(f => ({ ...f, modelParams: res.data.modelParams }));
         setFolderMessage({ text: 'Saved.', ok: true });
         // the script preview above uses the folder too
-        api.post('/abcfold/settings/preview', form)
+        api.post('/bindcraft2/settings/preview', form)
           .then(p => setForm(f => (f ? { ...f, sbatchPreview: p.data.sbatchPreview } : f)))
           .catch(() => {});
       })
@@ -185,7 +185,7 @@ function SetupTab({ coreApi, readOnly }) {
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
       <p className={styles.submissionNote}>
-        Partition/CPUs/memory/wall time below are this module&apos;s own resource request for an ABCFold
+        Partition/CPUs/memory/wall time below are this module&apos;s own resource request for a BindCraft2
         job - real defaults, not something waiting on any external configuration. Partition is a dropdown
         of this cluster&apos;s actual GPU partitions when that data is available, defaulting to one that
         actually has GPUs; otherwise it&apos;s a plain field you can type into yourself. GRES scales with
@@ -204,7 +204,7 @@ function SetupTab({ coreApi, readOnly }) {
       {!workspace.active && !form.projectStorage && (
         <p className={styles.errorBanner}>
           Your workspace storage isn&apos;t available ({workspace.reason || 'unknown reason'}) — you
-          can&apos;t create or submit ABCFold jobs until this is resolved. Contact an administrator.
+          can&apos;t create or submit BindCraft2 jobs until this is resolved. Contact an administrator.
           {' '}<Help coreApi={coreApi} page="faq" anchor="cannot-run" label="Why can't I run a job?" />
         </p>
       )}

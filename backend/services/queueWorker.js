@@ -9,14 +9,14 @@
 //    queued job go out the moment the running one ends.
 //
 // An "actor" is everything the worker needs to act for ONE person:
-//   userId        the abcfold owner_id
+//   userId        the bindcraft2 owner_id
 //   limit         how many of their jobs may be with Slurm at once
 //   slurm         (method, path, options) -> callModule-style result, as that
 //                 person (see slurmClient.asCaller / asUser)
 //   science       the same, towards Science (project items)
 //   getWorkspace  () -> { active, path, reason }  that person's workspace
 //   projectAccess (projectId) -> that person's access, see projects.js
-//   readOnly      () -> true when they may no longer change anything in ABCFold
+//   readOnly      () -> true when they may no longer change anything in BindCraft2
 const slurmClient = require('./slurmClient');
 const moduleCall = require('./moduleCall');
 const { projectAccess, whyCannotRun } = require('./projects');
@@ -76,7 +76,7 @@ function requestActor(coreApi, req) {
 
 // The actor for the module's own timer: core's callModuleAsUser /
 // getUserWorkspacePathForUserId (manifest "actsAsUsers"). Core refuses these
-// for a user who is disabled/deleted or who lost access to abcfold; every call
+// for a user who is disabled/deleted or who lost access to bindcraft2; every call
 // is audit-logged by core.
 function backgroundActor(coreApi, userId) {
   return {
@@ -110,11 +110,11 @@ async function submitJobToSlurm(actor, conn, job, runParams) {
   const storage = await actor.storage(job.project_id);
   if (!storage.active) {
     // 'forbidden' = core refused to act for this person right now (account
-    // disabled, access to abcfold removed): not the job's fault, so it waits
+    // disabled, access to bindcraft2 removed): not the job's fault, so it waits
     // instead of being thrown away. Any other reason is storage being
     // unavailable, as before.
     if (storage.reason === 'forbidden') {
-      return { success: false, status: 403, error: 'This account cannot use ABCFold right now.', retryable: true };
+      return { success: false, status: 403, error: 'This account cannot use BindCraft2 right now.', retryable: true };
     }
     return { success: false, status: storage.status, error: storage.error, retryable: storage.retryable };
   }
@@ -130,7 +130,7 @@ async function submitJobToSlurm(actor, conn, job, runParams) {
   try {
     if (workDir !== job.output_dir) {
       await removeJobFolder(job.output_dir);
-      await conn.query('UPDATE abcfold_jobs SET output_dir = ? WHERE id = ?', [workDir, job.id]);
+      await conn.query('UPDATE bindcraft2_jobs SET output_dir = ? WHERE id = ?', [workDir, job.id]);
       job.output_dir = workDir;
     }
     // A resubmit reuses this same job's workDir - wipe it clean first, so
@@ -166,10 +166,10 @@ async function submitJobToSlurm(actor, conn, job, runParams) {
   }
 
   await conn.query(
-    'UPDATE abcfold_jobs SET status = ?, slurm_job_id = ?, queued_at = NULL, failure_reason = NULL, exit_code = NULL WHERE id = ?',
+    'UPDATE bindcraft2_jobs SET status = ?, slurm_job_id = ?, queued_at = NULL, failure_reason = NULL, exit_code = NULL WHERE id = ?',
     ['SUBMITTED', result.jobId, job.id]
   );
-  const updated = await conn.query('SELECT * FROM abcfold_jobs WHERE id = ?', [job.id]);
+  const updated = await conn.query('SELECT * FROM bindcraft2_jobs WHERE id = ?', [job.id]);
   return { success: true, job: updated[0] };
 }
 
@@ -177,7 +177,7 @@ async function submitJobToSlurm(actor, conn, job, runParams) {
 // instead of a bare FAILED. Capped well under the TEXT column.
 async function recordFailure(conn, jobId, reason, exitCode) {
   await conn.query(
-    'UPDATE abcfold_jobs SET failure_reason = ?, exit_code = ? WHERE id = ?',
+    'UPDATE bindcraft2_jobs SET failure_reason = ?, exit_code = ? WHERE id = ?',
     [reason ? String(reason).slice(-4000) : null, exitCode === undefined ? null : exitCode, jobId]
   );
 }
@@ -190,7 +190,7 @@ async function refreshJobStatus(actor, conn, job) {
   const result = await slurmClient.getJobStatus(actor.slurm, job.slurm_job_id);
   if (!result.success) return { success: false, status: result.status, error: result.error };
 
-  await conn.query('UPDATE abcfold_jobs SET status = ? WHERE id = ?', [result.state, job.id]);
+  await conn.query('UPDATE bindcraft2_jobs SET status = ? WHERE id = ?', [result.state, job.id]);
   // where each chain's MSA came from, as soon as the job has said
   await recordReport(conn, job);
 
@@ -238,7 +238,7 @@ async function sendQueuedJob(actor, conn, job) {
   // none, or has since been moved into the template: it still runs.)
   let sent = null;
   if (await actor.readOnly()) {
-    sent = { success: false, status: 403, error: 'This account has no write access to ABCFold, so the job is not sent.', retryable: true };
+    sent = { success: false, status: 403, error: 'This account has no write access to BindCraft2, so the job is not sent.', retryable: true };
   }
   if (!sent && job.project_id && !job.in_template) {
     const refusal = whyCannotRun(await actor.projectAccess(job.project_id));
@@ -278,7 +278,7 @@ async function sendQueuedJob(actor, conn, job) {
     return { success: false, retryable: true, error: sent.error };
   }
   sendTrouble.delete(job.id);
-  await conn.query("UPDATE abcfold_jobs SET status = 'draft', queued_at = NULL WHERE id = ?", [job.id]);
+  await conn.query("UPDATE bindcraft2_jobs SET status = 'draft', queued_at = NULL WHERE id = ?", [job.id]);
   const reason = sent.unknown
     ? 'The job may or may not be in the Slurm queue: no answer came back. Check your queue in Slurm before using '
       + `Resubmit or Delete.\n${sent.error}`

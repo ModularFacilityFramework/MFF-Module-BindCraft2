@@ -10,14 +10,14 @@ const http = require('http');
 const crypto = require('crypto');
 const { execFileSync, spawnSync } = require('child_process');
 const express = require('express');
-const buildRouter = require('../backend/routes/abcfoldRoutes');
+const buildRouter = require('../backend/routes/bindcraft2Routes');
 const { mintDownloadTicket } = require('../backend/services/downloadTickets');
 
 const havePython = spawnSync('python3', ['--version']).status === 0;
 
 // Two users, two jobs. user 1 owns job 11 (a real folder), user 2 owns job 22.
 async function setup() {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-route-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-route-'));
   const job11 = path.join(dir, 'J1');
   await fs.mkdir(path.join(job11, 'output', 'seed-1'), { recursive: true });
   await fs.writeFile(path.join(job11, 'submit.sh'), 'sbatch');
@@ -49,7 +49,7 @@ async function setup() {
     pool: {
       getConnection: async () => ({
         query: async (sql, params) => {
-          assert.match(sql, /FROM abcfold_jobs/);
+          assert.match(sql, /FROM bindcraft2_jobs/);
           const owned = sql.includes('owner_id = ?');
           const rows = jobs.filter(j => String(j.id) === String(params[0]) && (!owned || j.owner_id === params[1]));
           return rows;
@@ -59,9 +59,9 @@ async function setup() {
     }
   };
   const app = express();
-  app.use('/api/abcfold', buildRouter(coreApi));
+  app.use('/api/bindcraft2', buildRouter(coreApi));
   const server = await new Promise(resolve => { const s = app.listen(0, () => resolve(s)); });
-  const base = `http://127.0.0.1:${server.address().port}/api/abcfold`;
+  const base = `http://127.0.0.1:${server.address().port}/api/bindcraft2`;
   return { dir, base, server, pagesDenied };
 }
 

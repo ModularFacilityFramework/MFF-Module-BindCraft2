@@ -13,7 +13,7 @@ import styles from '../styles/DatabasesTab.module.css';
 
 const BUSY_POLL_MS = 5000;
 const IDLE_POLL_MS = 60000;
-const BASE = '/abcfold';
+const BASE = '/bindcraft2';
 
 const said = err => err.response?.data?.error || err.response?.data?.message || err.message;
 
@@ -23,7 +23,7 @@ function History({ coreApi, jobs, names }) {
   const { SortHeader } = coreApi.ui;
   const dateTime = value => formatDateTime(coreApi, value);
   const name = job => names[job.databaseId] || job.databaseId;
-  const table = coreApi.useSortedRows(jobs, historyColumns(name), { rememberAs: 'abcfold.databases.history' });
+  const table = coreApi.useSortedRows(jobs, historyColumns(name), { rememberAs: 'bindcraft2.databases.history' });
   const head = [['database', 'Database'], ['action', 'Action'], ['started', 'Started'], ['ended', 'Ended'],
     ['by', 'By'], ['state', 'State'], ['result', 'Result']];
   if (!jobs.length) return <p className={styles.muted}>Nothing has been run yet.</p>;
@@ -106,7 +106,7 @@ function DatabasesTab({ coreApi, readOnly }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, openCard && openCard.job.id, loaded]);
 
-  const table = coreApi.useSortedRows(databases, DATABASE_COLUMNS, { rememberAs: 'abcfold.databases.table' });
+  const table = coreApi.useSortedRows(databases, DATABASE_COLUMNS, { rememberAs: 'bindcraft2.databases.table' });
 
   const act = path => {
     setWorking(true);

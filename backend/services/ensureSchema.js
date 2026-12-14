@@ -122,33 +122,33 @@ async function ensureSchema(pool, { schemaPath = SCHEMA_PATH, log = console } = 
           await conn.query(`ALTER TABLE \`${table}\` ALTER COLUMN \`${column.name}\` SET DEFAULT NULL`);
           const fixed = await conn.query(`UPDATE \`${table}\` SET \`${column.name}\` = NULL WHERE \`${column.name}\` = 'NULL'`);
           result.repaired.push(`${table}.${column.name}`);
-          log.log(`abcfold: ${table}.${column.name} had the text 'NULL' as its default; fixed it (${Number(fixed.affectedRows) || 0} stored values turned back into NULL)`);
+          log.log(`bindcraft2: ${table}.${column.name} had the text 'NULL' as its default; fixed it (${Number(fixed.affectedRows) || 0} stored values turned back into NULL)`);
         } catch (err) {
-          log.error(`abcfold: could not repair the default of ${table}.${column.name}: ${err.message}`);
+          log.error(`bindcraft2: could not repair the default of ${table}.${column.name}: ${err.message}`);
         }
       }
       for (const column of columns) {
         if (have.has(column.name.toLowerCase())) continue;
         if (!safeToAdd(column.definition)) {
           result.skipped.push(`${table}.${column.name}`);
-          log.warn(`abcfold: column ${table}.${column.name} is missing and cannot be added automatically (NOT NULL without DEFAULT, or a key).`);
+          log.warn(`bindcraft2: column ${table}.${column.name} is missing and cannot be added automatically (NOT NULL without DEFAULT, or a key).`);
           continue;
         }
         try {
           await conn.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column.name}\` ${column.definition}`);
           result.added.push(`${table}.${column.name}`);
-          log.log(`abcfold: added missing column ${table}.${column.name}`);
+          log.log(`bindcraft2: added missing column ${table}.${column.name}`);
         } catch (err) {
           // 1060 = another process (or core's own Update) added it first.
           if (err && (err.errno === 1060 || /Duplicate column/i.test(err.message))) continue;
           result.skipped.push(`${table}.${column.name}`);
-          log.error(`abcfold: could not add column ${table}.${column.name}: ${err.message}`);
+          log.error(`bindcraft2: could not add column ${table}.${column.name}: ${err.message}`);
         }
       }
     }
   } catch (err) {
     result.error = err.message;
-    log.error(`abcfold: checking the database columns failed: ${err.message}`);
+    log.error(`bindcraft2: checking the database columns failed: ${err.message}`);
   } finally {
     if (conn) conn.release();
   }

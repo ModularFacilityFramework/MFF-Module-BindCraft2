@@ -22,7 +22,7 @@ const BIN = { mariadbd: findBin('mariadbd'), install: findBin('mariadb-install-d
 // The mariadb connector itself needs Node >= 20 (the version production runs).
 const haveMariadb = Number(process.versions.node.split('.')[0]) >= 20 && Object.values(BIN).every(Boolean);
 const SCHEMA = path.join(__dirname, '..', 'backend', 'db', 'schema.sql');
-const DB = 'abcfold_test';
+const DB = 'bindcraft2_test';
 
 let tmp;
 let MODELS; // a model parameters folder that holds a model file
@@ -31,7 +31,7 @@ let socket;
 let server;
 
 async function startDatabase() {
-  tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-db-'));
+  tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-db-'));
   MODELS = path.join(tmp, 'models');
   await fs.mkdir(MODELS);
   await fs.writeFile(path.join(MODELS, 'af3.bin.zst'), 'x');
@@ -52,7 +52,7 @@ function newPool() {
   return mariadb.createPool({ socketPath: socket, user: 'root', database: DB, connectionLimit: 8, bigIntAsNumber: true, insertIdAsNumber: true });
 }
 
-// Science (and core's projects) as far as abcfold can see them, following
+// Science (and core's projects) as far as bindcraft2 can see them, following
 // Science's published contract (docs/MFF-Module-Science_projects.md and its
 // template routes): project 1 is writable by users 1 and 2, 2 is writable by
 // user 1 only and read by user 2, 3 is archived, 99 is the "Project template"
@@ -108,7 +108,7 @@ function fakeScience() {
   return science;
 }
 
-// The Slurm module as far as abcfold can see it, controllable by the test.
+// The Slurm module as far as bindcraft2 can see it, controllable by the test.
 function fakeSlurm() {
   const slurm = {
     mode: 'up',            // 'up' | 'down' (status 0) | 'noaccess' (403) | 'bad' (400)
@@ -189,14 +189,14 @@ async function startBackend(slurm, { background = true } = {}) {
     };
   }
   // eslint-disable-next-line global-require
-  delete require.cache[require.resolve('../backend/routes/abcfoldRoutes')];
+  delete require.cache[require.resolve('../backend/routes/bindcraft2Routes')];
   // eslint-disable-next-line global-require
-  const buildRouter = require('../backend/routes/abcfoldRoutes');
+  const buildRouter = require('../backend/routes/bindcraft2Routes');
   const app = express();
   app.use(express.json());
-  app.use('/api/abcfold', buildRouter(coreApi));
+  app.use('/api/bindcraft2', buildRouter(coreApi));
   const httpServer = await new Promise(resolve => { const s = app.listen(0, () => resolve(s)); });
-  const base = `http://127.0.0.1:${httpServer.address().port}/api/abcfold`;
+  const base = `http://127.0.0.1:${httpServer.address().port}/api/bindcraft2`;
   const queueTicker = require('../backend/services/queueTicker'); // eslint-disable-line global-require
   return {
     base,
@@ -205,7 +205,7 @@ async function startBackend(slurm, { background = true } = {}) {
     ticker: queueTicker.createQueueTicker(coreApi, { intervalMs: 80, firstDelayMs: 20, log: { log() {}, warn() {}, error() {} } }),
     async stop() { this.ticker.stop(); httpServer.close(); await pool.end(); },
     // the database as it is, without making the app do anything
-    async rows() { return pool.query('SELECT id, owner_id, name, status, failure_reason, exit_code, slurm_job_id FROM abcfold_jobs ORDER BY id'); },
+    async rows() { return pool.query('SELECT id, owner_id, name, status, failure_reason, exit_code, slurm_job_id FROM bindcraft2_jobs ORDER BY id'); },
     async call(user, method, route, body) {
       this.requests += 1;
       return new Promise((resolve, reject) => {
@@ -255,10 +255,10 @@ const statusOf = (list, name) => list.find(j => j.name === name).status;
 
 async function resetTables() {
   const pool = newPool();
-  await pool.query('DELETE FROM abcfold_jobs');
-  await pool.query('DELETE FROM abcfold_item_removals');
+  await pool.query('DELETE FROM bindcraft2_jobs');
+  await pool.query('DELETE FROM bindcraft2_item_removals');
   // the site's model parameters folder, as set in Setup (most tests need it)
-  await pool.query("REPLACE INTO abcfold_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [MODELS]);
+  await pool.query("REPLACE INTO bindcraft2_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [MODELS]);
   await pool.end();
 }
 
@@ -273,7 +273,7 @@ const opts = { skip: !haveMariadb && 'needs Node >= 20 and a mariadbd on this ma
 test('the schema has the queue columns and they can be added to a table that already has rows', opts, async () => {
   const pool = newPool();
   const cols = await pool.query(
-    "SELECT COLUMN_NAME, IS_NULLABLE, COLUMN_DEFAULT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'abcfold_jobs' AND COLUMN_NAME IN ('queued_at', 'run_params', 'run_name', 'failure_reason', 'exit_code')", [DB]);
+    "SELECT COLUMN_NAME, IS_NULLABLE, COLUMN_DEFAULT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'bindcraft2_jobs' AND COLUMN_NAME IN ('queued_at', 'run_params', 'run_name', 'failure_reason', 'exit_code')", [DB]);
   await pool.end();
   assert.strictEqual(cols.length, 5);
   cols.forEach(c => assert.strictEqual(c.IS_NULLABLE, 'YES', `${c.COLUMN_NAME} must be nullable for schema diffing's ADD COLUMN`));
@@ -617,7 +617,7 @@ test('access levels: nothing is sent for someone who may only read, and it goes 
     backend.coreApi.pageLevel = async () => level;
     const job = await backend.call(1, 'POST', '/jobs', jobBody('waits'));
     assert.strictEqual(job.body.status, 'queued');
-    assert.match(job.body.failure_reason, /no write access to ABCFold/);
+    assert.match(job.body.failure_reason, /no write access to BindCraft2/);
     assert.ok((await backend.rows()).every(row => !row.slurm_job_id));
     level = 'write';
     await eventually(async () => (await backend.call(1, 'GET', `/jobs/${job.body.id}`)).body.status === 'SUBMITTED', 'sent once they may write');
@@ -868,7 +868,7 @@ test('background: a core that cannot act for users yet changes nothing and does 
 test('ensureSchema: parses every column of the real schema.sql, commas inside defaults and types included', () => {
   const { parseSchema, safeToAdd } = require('../backend/services/ensureSchema'); // eslint-disable-line global-require
   const tables = parseSchema(fsSync.readFileSync(SCHEMA, 'utf8'));
-  assert.deepStrictEqual(tables.map(t => t.table), ['abcfold_settings', 'abcfold_site_settings', 'abcfold_jobs', 'abcfold_item_removals']);
+  assert.deepStrictEqual(tables.map(t => t.table), ['bindcraft2_settings', 'bindcraft2_site_settings', 'bindcraft2_jobs', 'bindcraft2_item_removals']);
   const jobs = tables[2].columns;
   for (const name of ['id', 'owner_id', 'job_number', 'name', 'run_name', 'status', 'slurm_job_id', 'failure_reason', 'exit_code', 'queued_at', 'run_params', 'created_at']) {
     assert.ok(jobs.find(c => c.name === name), `column ${name} found`);
@@ -887,36 +887,36 @@ test('ensureSchema: a table created before the newer columns got them added, row
   const { ensureSchema } = require('../backend/services/ensureSchema'); // eslint-disable-line global-require
   const quiet = { log() {}, warn() {}, error() {} };
   const admin = newPool();
-  await admin.query('DROP DATABASE IF EXISTS abcfold_old');
-  await admin.query('CREATE DATABASE abcfold_old');
+  await admin.query('DROP DATABASE IF EXISTS bindcraft2_old');
+  await admin.query('CREATE DATABASE bindcraft2_old');
   await admin.end();
   const mariadb = require('mariadb'); // eslint-disable-line global-require
-  const pool = mariadb.createPool({ socketPath: socket, user: 'root', database: 'abcfold_old', connectionLimit: 4, bigIntAsNumber: true, insertIdAsNumber: true });
+  const pool = mariadb.createPool({ socketPath: socket, user: 'root', database: 'bindcraft2_old', connectionLimit: 4, bigIntAsNumber: true, insertIdAsNumber: true });
   try {
     // the table as it was before run_name / failure_reason / exit_code / queued_at / run_params existed
     const newer = ['run_name', 'failure_reason', 'exit_code', 'queued_at', 'run_params'];
     const oldSql = fsSync.readFileSync(SCHEMA, 'utf8').split('\n')
       .filter(line => !newer.some(c => line.startsWith(`  ${c} `)))
       .join('\n');
-    execFileSync(BIN.client, ['--no-defaults', '-S', socket, '-uroot', 'abcfold_old'], { input: oldSql });
+    execFileSync(BIN.client, ['--no-defaults', '-S', socket, '-uroot', 'bindcraft2_old'], { input: oldSql });
     await pool.query(
-      "INSERT INTO abcfold_jobs (owner_id, job_number, name, status, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script) VALUES (1, 1, 'old job', 'COMPLETED', 'alphafold3', '/w', 'in.json', '{}', 'abcfold', '#!/bin/bash')"
+      "INSERT INTO bindcraft2_jobs (owner_id, job_number, name, status, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script) VALUES (1, 1, 'old job', 'COMPLETED', 'alphafold3', '/w', 'in.json', '{}', 'abcfold', '#!/bin/bash')"
     );
-    const columns = async () => (await pool.query("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'abcfold_old' AND TABLE_NAME = 'abcfold_jobs'")).map(r => r.c);
+    const columns = async () => (await pool.query("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'bindcraft2_old' AND TABLE_NAME = 'bindcraft2_jobs'")).map(r => r.c);
     assert.ok(!(await columns()).includes('queued_at'), 'precondition: the old table has no queued_at');
-    await assert.rejects(pool.query("INSERT INTO abcfold_jobs (owner_id, job_number, name, queued_at, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script) VALUES (1, 2, 'x', NOW(3), 'a', '/w', 'i', '{}', 'a', 'b')"), /Unknown column 'queued_at'/);
+    await assert.rejects(pool.query("INSERT INTO bindcraft2_jobs (owner_id, job_number, name, queued_at, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script) VALUES (1, 2, 'x', NOW(3), 'a', '/w', 'i', '{}', 'a', 'b')"), /Unknown column 'queued_at'/);
 
     const first = await ensureSchema(pool, { log: quiet });
-    assert.deepStrictEqual(first.added.sort(), newer.map(c => `abcfold_jobs.${c}`).sort());
+    assert.deepStrictEqual(first.added.sort(), newer.map(c => `bindcraft2_jobs.${c}`).sort());
     assert.deepStrictEqual(first.skipped, []);
     assert.strictEqual(first.error, null);
     for (const c of newer) assert.ok((await columns()).includes(c), `${c} now exists`);
 
     // existing data untouched, new columns empty
-    const [row] = await pool.query("SELECT name, status, queued_at, run_params FROM abcfold_jobs WHERE name = 'old job'");
+    const [row] = await pool.query("SELECT name, status, queued_at, run_params FROM bindcraft2_jobs WHERE name = 'old job'");
     assert.deepStrictEqual([row.name, row.status, row.queued_at, row.run_params], ['old job', 'COMPLETED', null, null]);
     // the insert that failed in production now works
-    await pool.query("INSERT INTO abcfold_jobs (owner_id, job_number, name, run_name, status, queued_at, run_params, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script) VALUES (1, 2, 'new', 'new', 'queued', NOW(3), '{}', 'a', '/w', 'i', '{}', 'a', 'b')");
+    await pool.query("INSERT INTO bindcraft2_jobs (owner_id, job_number, name, run_name, status, queued_at, run_params, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script) VALUES (1, 2, 'new', 'new', 'queued', NOW(3), '{}', 'a', '/w', 'i', '{}', 'a', 'b')");
 
     // running it again (or two processes at once) changes nothing and does not fail
     const again = await Promise.all([ensureSchema(pool, { log: quiet }), ensureSchema(pool, { log: quiet })]);
@@ -924,7 +924,7 @@ test('ensureSchema: a table created before the newer columns got them added, row
   } finally {
     await pool.end();
     const cleanup = newPool();
-    await cleanup.query('DROP DATABASE IF EXISTS abcfold_old');
+    await cleanup.query('DROP DATABASE IF EXISTS bindcraft2_old');
     await cleanup.end();
   }
 });
@@ -939,33 +939,33 @@ test('ensureSchema: the exact production shape - queued_at missing, the other ne
   const { ensureSchema } = require('../backend/services/ensureSchema'); // eslint-disable-line global-require
   const quiet = { log() {}, warn() {}, error() {} };
   const admin = newPool();
-  await admin.query('DROP DATABASE IF EXISTS abcfold_prod');
-  await admin.query('CREATE DATABASE abcfold_prod');
+  await admin.query('DROP DATABASE IF EXISTS bindcraft2_prod');
+  await admin.query('CREATE DATABASE bindcraft2_prod');
   await admin.end();
   const mariadb = require('mariadb'); // eslint-disable-line global-require
-  const pool = mariadb.createPool({ socketPath: socket, user: 'root', database: 'abcfold_prod', connectionLimit: 4, bigIntAsNumber: true, insertIdAsNumber: true });
+  const pool = mariadb.createPool({ socketPath: socket, user: 'root', database: 'bindcraft2_prod', connectionLimit: 4, bigIntAsNumber: true, insertIdAsNumber: true });
   try {
     const newer = ['run_name', 'failure_reason', 'exit_code', 'queued_at', 'run_params'];
     const oldSql = fsSync.readFileSync(SCHEMA, 'utf8').split('\n')
       .filter(line => !newer.some(c => line.startsWith(`  ${c} `)))
       .join('\n');
-    execFileSync(BIN.client, ['--no-defaults', '-S', socket, '-uroot', 'abcfold_prod'], { input: oldSql });
+    execFileSync(BIN.client, ['--no-defaults', '-S', socket, '-uroot', 'bindcraft2_prod'], { input: oldSql });
     const base = "owner_id, job_number, name, status, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script";
     const rest = "'alphafold3', '/w', 'in.json', '{}', 'abcfold', '#!/bin/bash'";
-    await pool.query(`INSERT INTO abcfold_jobs (${base}) VALUES (1, 1, 'job one', 'COMPLETED', ${rest}), (1, 2, 'job two', 'FAILED', ${rest})`);
+    await pool.query(`INSERT INTO bindcraft2_jobs (${base}) VALUES (1, 1, 'job one', 'COMPLETED', ${rest}), (1, 2, 'job two', 'FAILED', ${rest})`);
     // what core's schema sync left behind: ADD COLUMN ... DEFAULT 'NULL' (the datetime one failed)
-    await pool.query("ALTER TABLE abcfold_jobs ADD COLUMN run_name VARCHAR(255) NULL DEFAULT 'NULL', ADD COLUMN failure_reason TEXT NULL DEFAULT 'NULL', ADD COLUMN exit_code VARCHAR(20) NULL DEFAULT 'NULL', ADD COLUMN run_params LONGTEXT NULL DEFAULT 'NULL'");
-    await pool.query("UPDATE abcfold_jobs SET failure_reason = 'real reason' WHERE name = 'job two'");
+    await pool.query("ALTER TABLE bindcraft2_jobs ADD COLUMN run_name VARCHAR(255) NULL DEFAULT 'NULL', ADD COLUMN failure_reason TEXT NULL DEFAULT 'NULL', ADD COLUMN exit_code VARCHAR(20) NULL DEFAULT 'NULL', ADD COLUMN run_params LONGTEXT NULL DEFAULT 'NULL'");
+    await pool.query("UPDATE bindcraft2_jobs SET failure_reason = 'real reason' WHERE name = 'job two'");
 
     const r = await ensureSchema(pool, { log: quiet });
-    assert.deepStrictEqual(r.added, ['abcfold_jobs.queued_at']);
-    assert.deepStrictEqual(r.repaired.sort(), ['abcfold_jobs.exit_code', 'abcfold_jobs.failure_reason', 'abcfold_jobs.run_name', 'abcfold_jobs.run_params']);
-    const rows = await pool.query('SELECT name, run_name, failure_reason, exit_code, run_params FROM abcfold_jobs ORDER BY id');
+    assert.deepStrictEqual(r.added, ['bindcraft2_jobs.queued_at']);
+    assert.deepStrictEqual(r.repaired.sort(), ['bindcraft2_jobs.exit_code', 'bindcraft2_jobs.failure_reason', 'bindcraft2_jobs.run_name', 'bindcraft2_jobs.run_params']);
+    const rows = await pool.query('SELECT name, run_name, failure_reason, exit_code, run_params FROM bindcraft2_jobs ORDER BY id');
     assert.deepStrictEqual([rows[0].run_name, rows[0].failure_reason, rows[0].exit_code, rows[0].run_params], [null, null, null, null]);
     assert.strictEqual(rows[1].failure_reason, 'real reason', 'a real value is kept');
     // a row inserted without those columns now gets real NULLs, not the text
-    await pool.query(`INSERT INTO abcfold_jobs (${base}) VALUES (1, 3, 'job three', 'draft', ${rest})`);
-    const [three] = await pool.query("SELECT run_name, failure_reason, exit_code, run_params FROM abcfold_jobs WHERE name = 'job three'");
+    await pool.query(`INSERT INTO bindcraft2_jobs (${base}) VALUES (1, 3, 'job three', 'draft', ${rest})`);
+    const [three] = await pool.query("SELECT run_name, failure_reason, exit_code, run_params FROM bindcraft2_jobs WHERE name = 'job three'");
     assert.deepStrictEqual(Object.values(three), [null, null, null, null]);
     // a second start finds nothing left to do
     const again = await ensureSchema(pool, { log: quiet });
@@ -973,7 +973,7 @@ test('ensureSchema: the exact production shape - queued_at missing, the other ne
   } finally {
     await pool.end();
     const cleanup = newPool();
-    await cleanup.query('DROP DATABASE IF EXISTS abcfold_prod');
+    await cleanup.query('DROP DATABASE IF EXISTS bindcraft2_prod');
     await cleanup.end();
   }
 });
@@ -985,7 +985,7 @@ async function sql(statement, values) {
   try { return await pool.query(statement, values); } finally { await pool.end(); }
 }
 const items = slurm => Object.fromEntries([...slurm.science.items.entries()].map(([k, v]) => [k, `${v.title} | ${v.status}`]));
-const dueNow = () => sql('UPDATE abcfold_jobs SET project_item_retry_at = NULL').then(() => sql('UPDATE abcfold_item_removals SET retry_at = NULL'));
+const dueNow = () => sql('UPDATE bindcraft2_jobs SET project_item_retry_at = NULL').then(() => sql('UPDATE bindcraft2_item_removals SET retry_at = NULL'));
 
 test('projects: a job needs a project the user can write that is not archived; nothing is created otherwise', opts, async () => {
   await resetTables();
@@ -1026,8 +1026,8 @@ test('projects: a job is registered as an item of its project, and its status fo
     assert.strictEqual(job.project_id, 1);
     await eventually(async () => items(slurm)[`1:${job.id}`] === 'J1 my fold | SUBMITTED', 'registered');
     const sent = slurm.science.items.get(`1:${job.id}`);
-    assert.deepStrictEqual([sent.item_type, sent.item_id, sent.link], ['job', String(job.id), '/dashboard?tab=abcfold']);
-    assert.strictEqual(JSON.parse((await sql('SELECT run_params FROM abcfold_jobs'))[0].run_params).projectId, 1, 'kept for Clone/Resubmit');
+    assert.deepStrictEqual([sent.item_type, sent.item_id, sent.link], ['job', String(job.id), '/dashboard?tab=bindcraft2']);
+    assert.strictEqual(JSON.parse((await sql('SELECT run_params FROM bindcraft2_jobs'))[0].run_params).projectId, 1, 'kept for Clone/Resubmit');
 
     // nothing queued behind it: the timer still re-reads running project jobs now and then
     slurm.finish(job.slurm_job_id);
@@ -1048,7 +1048,7 @@ test('projects: Science being down never stops a job; the item is registered lat
     slurm.science.mode = 'down';
     const job = (await backend.call(1, 'POST', '/jobs', jobBody('a'))).body;
     assert.strictEqual(job.status, 'SUBMITTED');
-    await eventually(async () => (await sql('SELECT project_item_retry_at FROM abcfold_jobs'))[0].project_item_retry_at !== null, 'retry noted');
+    await eventually(async () => (await sql('SELECT project_item_retry_at FROM bindcraft2_jobs'))[0].project_item_retry_at !== null, 'retry noted');
     const calls = slurm.science.calls.length;
     await backend.ticker.tick();
     assert.strictEqual(slurm.science.calls.length, calls, 'not retried before it is due');
@@ -1085,7 +1085,7 @@ test('projects: old jobs move into the Project template under a neutral title; q
   const slurm = fakeSlurm();
   const backend = await startBackend(slurm);
   try {
-    const old = `INSERT INTO abcfold_jobs (owner_id, job_number, name, status, queued_at, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script, script_built) VALUES (?, ?, ?, ?, ?, 'alphafold3', ?, 'i.json', '{}', 'abcfold i.json output -a --model_params ${MODELS}', '#!/bin/bash', 1)`;
+    const old = `INSERT INTO bindcraft2_jobs (owner_id, job_number, name, status, queued_at, models_selected, output_dir, input_json_filename, input_json, abcfold_command, sbatch_script, script_built) VALUES (?, ?, ?, ?, ?, 'alphafold3', ?, 'i.json', '{}', 'abcfold i.json output -a --model_params ${MODELS}', '#!/bin/bash', 1)`;
     const dir = n => path.join(tmp, 'ws', 'old', String(n));
     await sql(old, [1, 1, 'secret protein name', 'COMPLETED', null, dir(1)]);
     await sql(old, [1, 2, 'waiting', 'queued', new Date(), dir(2)]);
@@ -1094,17 +1094,17 @@ test('projects: old jobs move into the Project template under a neutral title; q
     // Science without the template routes yet: nothing is lost, tried again later
     slurm.science.templateMissing = true;
     await backend.ticker.tick();
-    assert.deepStrictEqual((await sql('SELECT project_id FROM abcfold_jobs')).map(r => r.project_id), [null, null, null]);
+    assert.deepStrictEqual((await sql('SELECT project_id FROM bindcraft2_jobs')).map(r => r.project_id), [null, null, null]);
     assert.strictEqual(byName(await backend.rows(), 'waiting').status, 'SUBMITTED', 'a queued job without a project still runs');
 
     slurm.science.templateMissing = false;
     await dueNow();
     await backend.ticker.tick();
-    const rows = await sql('SELECT id, project_id, in_template FROM abcfold_jobs ORDER BY id');
+    const rows = await sql('SELECT id, project_id, in_template FROM bindcraft2_jobs ORDER BY id');
     assert.deepStrictEqual(rows.map(r => [r.project_id, r.in_template]), [[99, 1], [99, 1], [99, 1]]);
     assert.strictEqual(slurm.science.items.size, 3);
     for (const item of slurm.science.items.values()) {
-      assert.match(item.title, /^ABCFold job \d+$/, 'no private job name in the template');
+      assert.match(item.title, /^BindCraft2 job \d+$/, 'no private job name in the template');
     }
     assert.deepStrictEqual([...slurm.science.items.values()].map(i => i.created_by).sort(), [1, 1, 2]);
 
@@ -1137,15 +1137,15 @@ test('projects: moving or deleting a job removes its old item, retried if Scienc
 
     slurm.finish(again.body.slurm_job_id);
     await backend.call(1, 'GET', `/jobs/${job.id}/status`);
-    await eventually(async () => (await sql('SELECT project_item_state FROM abcfold_jobs'))[0].project_item_state === '2:COMPLETED', 'status sent');
+    await eventually(async () => (await sql('SELECT project_item_state FROM bindcraft2_jobs'))[0].project_item_state === '2:COMPLETED', 'status sent');
     slurm.science.mode = 'down';
     assert.strictEqual((await backend.call(1, 'DELETE', `/jobs/${job.id}`)).status, 200);
-    await eventually(async () => (await sql('SELECT retry_at FROM abcfold_item_removals')).some(r => r.retry_at !== null), 'removal pending');
+    await eventually(async () => (await sql('SELECT retry_at FROM bindcraft2_item_removals')).some(r => r.retry_at !== null), 'removal pending');
     slurm.science.mode = 'up';
     await dueNow();
     await backend.ticker.tick();
     assert.strictEqual(slurm.science.items.size, 0);
-    assert.strictEqual((await sql('SELECT * FROM abcfold_item_removals')).length, 0);
+    assert.strictEqual((await sql('SELECT * FROM bindcraft2_item_removals')).length, 0);
   } finally { await backend.stop(); }
 });
 
@@ -1221,7 +1221,7 @@ test('a job queued before the server built the scripts is not sent', opts, async
     const first = await backend.call(1, 'POST', '/jobs', jobBody('first'));
     const old = await backend.call(1, 'POST', '/jobs', jobBody('old'));
     const pool = newPool();
-    await pool.query('UPDATE abcfold_jobs SET script_built = 0 WHERE id = ?', [old.body.id]);
+    await pool.query('UPDATE bindcraft2_jobs SET script_built = 0 WHERE id = ?', [old.body.id]);
     await pool.end();
     slurm.finish(first.body.slurm_job_id, 'COMPLETED');
     await backend.call(1, 'GET', `/jobs/${first.body.id}/status`);
@@ -1243,7 +1243,7 @@ test('a job is never written, or deleted, through a linked folder', opts, async 
     await fs.mkdir(path.join(victim, 'J1'), { recursive: true });
     await fs.writeFile(path.join(victim, 'J1', 'keep.txt'), 'keep');
     await fs.mkdir(workspace, { recursive: true });
-    await fs.symlink(victim, path.join(workspace, 'module-ABCFold'));
+    await fs.symlink(victim, path.join(workspace, 'module-BindCraft2'));
 
     const res = await backend.call(1, 'POST', '/jobs', jobBody('linked'));
     assert.strictEqual(res.status, 502, JSON.stringify(res.body));
@@ -1255,7 +1255,7 @@ test('a job is never written, or deleted, through a linked folder', opts, async 
     assert.deepStrictEqual(await fs.readdir(path.join(victim, 'J1')), ['keep.txt']);
 
     // once the folder is a real one again, both work
-    await fs.rm(path.join(workspace, 'module-ABCFold'));
+    await fs.rm(path.join(workspace, 'module-BindCraft2'));
     assert.strictEqual((await backend.call(1, 'DELETE', `/jobs/${res.body.job.id}`)).status, 200);
   } finally {
     await backend.stop();
@@ -1428,7 +1428,7 @@ test('diagnosis: a failed job shows its settings, state and log tails, without s
   const backend = await startBackend(slurm);
   try {
     const job = (await backend.call(1, 'POST', '/jobs', jobBody('broken'))).body;
-    const [row] = await backend.coreApi.pool.query('SELECT output_dir FROM abcfold_jobs WHERE id = ?', [job.id]);
+    const [row] = await backend.coreApi.pool.query('SELECT output_dir FROM bindcraft2_jobs WHERE id = ?', [job.id]);
     await fs.mkdir(row.output_dir, { recursive: true });
     await fs.writeFile(path.join(row.output_dir, 'slurm.err'), `INFO start\nERROR - Model parameters directory not found: None\nlooked in ${row.output_dir}/output\n`);
     await fs.writeFile(path.join(row.output_dir, 'slurm.out'), 'SUBMIT\nPENDING\nRUNNING\n');
@@ -1451,7 +1451,7 @@ test('diagnosis: a failed job shows its settings, state and log tails, without s
     assert.ok(!text.includes(tmp), 'no server path');
     assert.ok(!text.includes('#!/bin/bash'), 'no script');
     // read-only: the saved state was not touched by asking
-    const [after] = await backend.coreApi.pool.query('SELECT status, failure_reason, exit_code FROM abcfold_jobs WHERE id = ?', [job.id]);
+    const [after] = await backend.coreApi.pool.query('SELECT status, failure_reason, exit_code FROM bindcraft2_jobs WHERE id = ?', [job.id]);
     assert.strictEqual(after.status, 'SUBMITTED');
     assert.strictEqual(after.failure_reason, null);
   } finally { await backend.stop(); }
@@ -1574,13 +1574,13 @@ test('a job in a project is written to the project owner\'s folder; a member nee
 
     const made = await backend.call(2, 'POST', '/jobs', jobBody('member-job'));
     assert.strictEqual(made.status, 201, JSON.stringify(made.body));
-    assert.strictEqual(made.body.output_dir, path.join(tmp, 'ws', '1', 'module-ABCFold', 'project-1-U2-J1'));
+    assert.strictEqual(made.body.output_dir, path.join(tmp, 'ws', '1', 'module-BindCraft2', 'project-1-U2-J1'));
     await fs.access(path.join(made.body.output_dir, 'submit.sh'));
     assert.strictEqual(slurm.submissions[slurm.submissions.length - 1].projectId, 1);
 
     // the owner's own job keeps the plain folder
     const mine = await backend.call(1, 'POST', '/jobs', jobBody('owner-job'));
-    assert.strictEqual(mine.body.output_dir, path.join(tmp, 'ws', '1', 'module-ABCFold', 'J1'));
+    assert.strictEqual(mine.body.output_dir, path.join(tmp, 'ws', '1', 'module-BindCraft2', 'J1'));
 
     // a custom template is a file of one's own: none without storage
     const custom = await backend.call(2, 'POST', '/jobs', { ...jobBody('custom'), templates: true, customTemplatePath: 'x.cif' });
@@ -1603,7 +1603,7 @@ test('project storage: the owner without storage, or core unable to say, is told
     state.reason = 'no_owner';
     const made = await backend.call(1, 'POST', '/jobs', jobBody('c'));
     assert.strictEqual(made.status, 201, JSON.stringify(made.body));
-    assert.strictEqual(made.body.output_dir, path.join(tmp, 'ws', '1', 'module-ABCFold', 'J1'));
+    assert.strictEqual(made.body.output_dir, path.join(tmp, 'ws', '1', 'module-BindCraft2', 'J1'));
   } finally { await backend.stop(); }
 });
 
@@ -1614,13 +1614,13 @@ test('a job made before is moved to the project owner\'s folder when it is resub
   try {
     slurm.science.projects.get(1).grants[2] = 'write';
     const before = (await backend.call(2, 'POST', '/jobs', jobBody('old'))).body;
-    assert.strictEqual(before.output_dir, path.join(tmp, 'ws', '2', 'module-ABCFold', 'J1'));
+    assert.strictEqual(before.output_dir, path.join(tmp, 'ws', '2', 'module-BindCraft2', 'J1'));
     slurm.finish(before.slurm_job_id);
     await backend.call(2, 'GET', `/jobs/${before.id}/status`);
     ownerStorage(slurm, backend.coreApi, { 1: 1 });
     const again = await backend.call(2, 'POST', `/jobs/${before.id}/submit`, jobBody('old'));
     assert.strictEqual(again.status, 200, JSON.stringify(again.body));
-    assert.strictEqual(again.body.output_dir, path.join(tmp, 'ws', '1', 'module-ABCFold', 'project-1-U2-J1'));
+    assert.strictEqual(again.body.output_dir, path.join(tmp, 'ws', '1', 'module-BindCraft2', 'project-1-U2-J1'));
     await assert.rejects(fs.access(before.output_dir));
   } finally { await backend.stop(); }
 });
@@ -1653,11 +1653,11 @@ test('everyone who can read a project sees its jobs and results, read members in
     }
 
     // a job with no project is its maker's alone
-    await backend.coreApi.pool.query('UPDATE abcfold_jobs SET project_id = NULL WHERE id = ?', [job.id]);
+    await backend.coreApi.pool.query('UPDATE bindcraft2_jobs SET project_id = NULL WHERE id = ?', [job.id]);
     assert.deepStrictEqual(await listOf(backend, 2), []);
     assert.strictEqual((await backend.call(2, 'GET', `/jobs/${job.id}`)).status, 404);
     // and no longer a member, no longer seen
-    await backend.coreApi.pool.query('UPDATE abcfold_jobs SET project_id = 1 WHERE id = ?', [job.id]);
+    await backend.coreApi.pool.query('UPDATE bindcraft2_jobs SET project_id = 1 WHERE id = ?', [job.id]);
     delete slurm.science.projects.get(1).grants[2];
     assert.deepStrictEqual(await listOf(backend, 2), []);
     assert.strictEqual((await backend.call(2, 'GET', `/jobs/${job.id}/files`)).status, 404);
@@ -1681,7 +1681,7 @@ test('diagnosis: a job that is still queued says so', opts, async () => {
 
 // ---- the model parameters folder is a setting in Setup ------------------------
 
-const commandOf = async (backend, id) => (await backend.coreApi.pool.query('SELECT abcfold_command FROM abcfold_jobs WHERE id = ?', [id]))[0].abcfold_command;
+const commandOf = async (backend, id) => (await backend.coreApi.pool.query('SELECT abcfold_command FROM bindcraft2_jobs WHERE id = ?', [id]))[0].abcfold_command;
 
 test('model parameters: every job uses the folder set in Setup', opts, async () => {
   await resetTables();
@@ -1700,14 +1700,14 @@ test('model parameters: the older server setting is used only while Setup has no
   await resetTables();
   const backend = await startBackend(fakeSlurm());
   try {
-    await backend.coreApi.pool.query('DELETE FROM abcfold_site_settings');
+    await backend.coreApi.pool.query('DELETE FROM bindcraft2_site_settings');
     const oldFolder = path.join(tmp, 'old-env-folder');
     await fs.mkdir(oldFolder, { recursive: true });
     await fs.writeFile(path.join(oldFolder, 'af3.bin'), 'x');
     backend.coreApi.getModuleConfig = () => ({ MODEL_PARAMS: oldFolder });
     const job = (await backend.call(1, 'POST', '/jobs', jobBody('from server'))).body;
     assert.match(await commandOf(backend, job.id), new RegExp(`--model_params '${oldFolder}'`));
-    await backend.coreApi.pool.query("REPLACE INTO abcfold_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [MODELS]);
+    await backend.coreApi.pool.query("REPLACE INTO bindcraft2_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [MODELS]);
     const next = (await backend.call(1, 'POST', '/jobs', jobBody('from setup'))).body;
     assert.match(await commandOf(backend, next.id), inModels());
   } finally { await backend.stop(); }
@@ -1718,7 +1718,7 @@ test('model parameters: with no folder anywhere an AlphaFold 3 job is refused be
   const slurm = fakeSlurm();
   const backend = await startBackend(slurm);
   try {
-    await backend.coreApi.pool.query('DELETE FROM abcfold_site_settings');
+    await backend.coreApi.pool.query('DELETE FROM bindcraft2_site_settings');
     backend.coreApi.getModuleConfig = () => ({ DATABASE_DIR: '/databases' });
     // searching the local database (no --mmseqs2): ABCFold wants the folder
     const refused = await backend.call(1, 'POST', '/jobs', { ...jobBody('no folder'), mmseqs2: false });
@@ -1752,7 +1752,7 @@ test('model parameters: a queued job made without the folder is not sent, and sa
     await backend.call(1, 'POST', '/jobs', jobBody('first'));
     const second = (await backend.call(1, 'POST', '/jobs', jobBody('second'))).body;
     const third = (await backend.call(1, 'POST', '/jobs', jobBody('third'))).body;
-    const setCommand = (id, command) => backend.coreApi.pool.query('UPDATE abcfold_jobs SET abcfold_command = ? WHERE id = ?', [command, id]);
+    const setCommand = (id, command) => backend.coreApi.pool.query('UPDATE bindcraft2_jobs SET abcfold_command = ? WHERE id = ?', [command, id]);
     // second: searches without --mmseqs2 and has no folder; third: plain --mmseqs2, which never needed it
     await setCommand(second.id, 'abcfold in.json output -a --database /databases');
     await setCommand(third.id, 'abcfold in.json output -a --mmseqs2');
@@ -1776,7 +1776,7 @@ test('model parameters: a folder with no model file (or gone) is refused before 
     const empty = path.join(tmp, 'empty-models');
     await fs.mkdir(empty, { recursive: true });
     for (const [folder, text] of [[empty, /does not hold the AlphaFold 3 model file/], [path.join(tmp, 'gone'), /does not exist on the server/]]) {
-      await backend.coreApi.pool.query("REPLACE INTO abcfold_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [folder]);
+      await backend.coreApi.pool.query("REPLACE INTO bindcraft2_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [folder]);
       const refused = await backend.call(1, 'POST', '/jobs', { ...jobBody('no model'), mmseqs2: false });
       assert.strictEqual(refused.status, 503);
       assert.match(refused.body.error, text);
@@ -1788,7 +1788,7 @@ test('model parameters: a folder with no model file (or gone) is refused before 
     // a plain --mmseqs2 job never needed it
     assert.strictEqual((await backend.call(1, 'POST', '/jobs', { ...jobBody('plain'), mmseqs2: true })).status, 201);
     // the folder put right: jobs go again
-    await backend.coreApi.pool.query("REPLACE INTO abcfold_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [MODELS]);
+    await backend.coreApi.pool.query("REPLACE INTO bindcraft2_site_settings (setting_key, setting_value) VALUES ('model_params', ?)", [MODELS]);
     assert.strictEqual((await backend.call(1, 'POST', '/jobs', { ...jobBody('fine'), mmseqs2: false })).status, 201);
     assert.strictEqual((await backend.call(9, 'GET', '/settings')).body.modelParams.problem, null);
   } finally { await backend.stop(); }
@@ -1801,7 +1801,7 @@ test('model parameters: a queued job waits, with the reason, while its folder ho
   try {
     await backend.call(1, 'POST', '/jobs', jobBody('first'));
     const second = (await backend.call(1, 'POST', '/jobs', jobBody('second'))).body;
-    await backend.coreApi.pool.query('UPDATE abcfold_jobs SET abcfold_command = ? WHERE id = ?',
+    await backend.coreApi.pool.query('UPDATE bindcraft2_jobs SET abcfold_command = ? WHERE id = ?',
       [`abcfold in.json output -a --database /databases --model_params '${MODELS}'`, second.id]);
     const moved = path.join(tmp, 'models-moved');
     await fs.rename(MODELS, moved);

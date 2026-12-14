@@ -3,7 +3,7 @@
 // localStorage (or anything with getItem/setItem/removeItem); it may throw or
 // return null - storage can be blocked - and then nothing is saved and every
 // read finds nothing.
-const PREFIX = 'mff:abcfold';
+const PREFIX = 'mff:bindcraft2';
 
 export function storageKey(userId, key) {
   return `${PREFIX}:${userId}:${key}`;

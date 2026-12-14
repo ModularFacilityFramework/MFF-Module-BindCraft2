@@ -1,9 +1,9 @@
 // Settings that belong to the whole site, not to one person: kept in the
 // module's own database and changed on the Setup page by administrators and
-// developers. (Per-person settings are abcfold_settings.)
+// developers. (Per-person settings are bindcraft2_settings.)
 //
 // The AlphaFold 3 model parameters folder lives here. An older deployment may
-// still have it as core's MODULE_ABCFOLD_MODEL_PARAMS; that value is used only
+// still have it as core's MODULE_BINDCRAFT2_MODEL_PARAMS; that value is used only
 // while nothing is set in Setup.
 const fs = require('fs/promises');
 const fields = require('./jobFields');
@@ -19,7 +19,7 @@ const MAX_PATH_CHARS = 500;
 // have the table yet (schema not applied) reads as nothing set.
 async function stored(db, key) {
   try {
-    const rows = await db.query('SELECT setting_value FROM abcfold_site_settings WHERE setting_key = ?', [key]);
+    const rows = await db.query('SELECT setting_value FROM bindcraft2_site_settings WHERE setting_key = ?', [key]);
     return rows.length > 0 && rows[0].setting_value ? String(rows[0].setting_value) : '';
   } catch (err) {
     if (err.code === 'ER_NO_SUCH_TABLE' || err.errno === 1146) return '';
@@ -71,11 +71,11 @@ async function checkModelFolder(folder) {
 
 async function saveModelParams(db, value, userId) {
   if (value === '') {
-    await db.query('DELETE FROM abcfold_site_settings WHERE setting_key = ?', [MODEL_PARAMS_KEY]);
+    await db.query('DELETE FROM bindcraft2_site_settings WHERE setting_key = ?', [MODEL_PARAMS_KEY]);
     return;
   }
   await db.query(
-    `INSERT INTO abcfold_site_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)
+    `INSERT INTO bindcraft2_site_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?)
      ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)`,
     [MODEL_PARAMS_KEY, value, userId]
   );

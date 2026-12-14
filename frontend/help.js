@@ -1,5 +1,5 @@
 // User help on screen: core's "?" icon and hover tips (core >= 0.1.303), with
-// ABCFold's own pages in docs/help/abcfold/. An older core has neither: Help
+// BindCraft2's own pages in docs/help/bindcraft2/. An older core has neither: Help
 // then draws nothing and Tip draws only what it wraps.
 import React from 'react';
 import manifest from '../module.manifest.json';

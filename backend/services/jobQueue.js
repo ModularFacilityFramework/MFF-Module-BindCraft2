@@ -5,7 +5,7 @@
 // Different users never wait for each other.
 //
 // Why it works the way it does:
-// - The queue IS the abcfold_jobs table (status 'queued' + queued_at), so it
+// - The queue IS the bindcraft2_jobs table (status 'queued' + queued_at), so it
 //   survives a backend restart by construction - nothing lives in memory.
 // - The queue is advanced from two places that run the same code
 //   (queueWorker.js): the user's own requests (creating/editing/cancelling a
@@ -26,14 +26,14 @@ const { TERMINAL_STATES, QUEUED, DRAFT } = require('./jobStates');
 const DEFAULT_JOBS_AT_ONCE = 4;
 const MOST_JOBS_AT_ONCE = 20;
 
-// The site's setting (MODULE_ABCFOLD_JOBS_AT_ONCE), 1 to 20; anything else is
+// The site's setting (MODULE_BINDCRAFT2_JOBS_AT_ONCE), 1 to 20; anything else is
 // the default.
 function jobsAtOnce(value) {
   const n = /^\s*\d{1,2}\s*$/.test(String(value)) ? Number(value) : 0;
   return n >= 1 && n <= MOST_JOBS_AT_ONCE ? n : DEFAULT_JOBS_AT_ONCE;
 }
 
-const LOCK_NAME_SQL = "CONCAT(DATABASE(), ':abcfold_queue_', ?)";
+const LOCK_NAME_SQL = "CONCAT(DATABASE(), ':bindcraft2_queue_', ?)";
 
 function createStore(conn) {
   return {
@@ -48,7 +48,7 @@ function createStore(conn) {
     },
     async nextQueued(ownerId) {
       const rows = await conn.query(
-        'SELECT * FROM abcfold_jobs WHERE owner_id = ? AND status = ? ORDER BY queued_at ASC, id ASC LIMIT 1',
+        'SELECT * FROM bindcraft2_jobs WHERE owner_id = ? AND status = ? ORDER BY queued_at ASC, id ASC LIMIT 1',
         [ownerId, QUEUED]
       );
       return rows[0] || null;
@@ -58,7 +58,7 @@ function createStore(conn) {
     async activeJobs(ownerId) {
       const finished = [...TERMINAL_STATES, QUEUED, DRAFT];
       return conn.query(
-        `SELECT * FROM abcfold_jobs WHERE owner_id = ? AND slurm_job_id IS NOT NULL
+        `SELECT * FROM bindcraft2_jobs WHERE owner_id = ? AND slurm_job_id IS NOT NULL
            AND status NOT IN (${finished.map(() => '?').join(', ')}) ORDER BY id ASC`,
         [ownerId, ...finished]
       );
@@ -66,7 +66,7 @@ function createStore(conn) {
     // id -> 1-based place among this user's queued jobs (1 = next to be sent).
     async queuePositions(ownerId) {
       const rows = await conn.query(
-        'SELECT id FROM abcfold_jobs WHERE owner_id = ? AND status = ? ORDER BY queued_at ASC, id ASC',
+        'SELECT id FROM bindcraft2_jobs WHERE owner_id = ? AND status = ? ORDER BY queued_at ASC, id ASC',
         [ownerId, QUEUED]
       );
       const positions = new Map();
@@ -74,7 +74,7 @@ function createStore(conn) {
       return positions;
     },
     async countQueued(ownerId) {
-      const rows = await conn.query('SELECT COUNT(*) AS n FROM abcfold_jobs WHERE owner_id = ? AND status = ?', [ownerId, QUEUED]);
+      const rows = await conn.query('SELECT COUNT(*) AS n FROM bindcraft2_jobs WHERE owner_id = ? AND status = ?', [ownerId, QUEUED]);
       return Number(rows[0].n);
     }
   };

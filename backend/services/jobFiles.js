@@ -1,7 +1,7 @@
 // Every read of a job folder goes through here: only ordinary files that really
-// lie inside the folder ABCFold made for the job are used.
+// lie inside the folder BindCraft2 made for the job are used.
 //
-// ABCFold makes <workspace>/module-ABCFold/J<n>. The workspace is core's; the
+// This module makes <workspace>/module-BindCraft2/J<n>. The workspace is core's; the
 // two folders below it must be real folders, not links.
 //
 // Treat everything in a job folder as written by someone else: jobs can change
@@ -17,7 +17,7 @@ const OUTSIDE = 'EOUTSIDE';
 const NOT_A_FILE = 'ENOTFILE';
 
 const refusal = (code, message) => Object.assign(new Error(message), { code });
-const outside = () => refusal(OUTSIDE, 'This is not inside the folder ABCFold made for the job, so it is not used.');
+const outside = () => refusal(OUTSIDE, 'This is not inside the folder BindCraft2 made for the job, so it is not used.');
 const isUnder = (root, file) => file.startsWith(root + path.sep);
 
 // Deepest folder nesting that is walked or removed: each level holds a handle.
@@ -138,7 +138,7 @@ async function removeJobFolder(jobDir) {
       const name = path.basename(path.resolve(jobDir));
       // a member's job sits in the project owner's storage (jobStorage.js)
       const where = name.startsWith('project-') ? "the project owner's storage" : 'your workspace';
-      err.message = `The folder module-ABCFold/${name} in ${where} could not be removed completely: `
+      err.message = `The folder module-BindCraft2/${name} in ${where} could not be removed completely: `
         + 'some of what the job wrote there can only be removed by you. Remove it, then try again.';
       throw err;
     }

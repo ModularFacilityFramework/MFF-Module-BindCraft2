@@ -87,6 +87,6 @@ test('no date column is sorted by its text, and no table sorts with a sort of it
     assert.doesNotMatch(read(`components/${file}`), /\.sort\(|localeCompare/, file);
   }
   // the lists behind the screens are ordered by the TIMESTAMP/DATETIME column itself
-  const routes = fs.readFileSync(path.join(__dirname, '..', 'backend', 'routes', 'abcfoldRoutes.js'), 'utf8');
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'backend', 'routes', 'bindcraft2Routes.js'), 'utf8');
   assert.match(routes, /ORDER BY created_at DESC/);
 });

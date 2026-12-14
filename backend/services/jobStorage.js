@@ -38,10 +38,10 @@ async function jobStorage(coreApi, userOrId, projectId, own) {
 
 // A job's folder. Job numbers are per person, so a job written into somebody
 // else's folder carries the person's id as well, and the project it is for.
-// Always one level below module-ABCFold (see jobFiles.js).
+// Always one level below module-BindCraft2 (see jobFiles.js).
 function jobFolder(storage, userId, jobNumber, projectId) {
   const name = storage.ownerId === userId ? `J${jobNumber}` : `project-${projectId}-U${userId}-J${jobNumber}`;
-  return `${storage.path}/module-ABCFold/${name}`.replace(/\/+/g, '/');
+  return `${storage.path}/module-BindCraft2/${name}`.replace(/\/+/g, '/');
 }
 
 module.exports = { jobStorage, jobFolder, NOT_AVAILABLE };

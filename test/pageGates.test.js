@@ -8,7 +8,7 @@ const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
 test('Resubmit, Edit, Clone and Go to Setup need the tab they lead to', () => {
-  const tabs = read('frontend/components/ABCFoldTab.js');
+  const tabs = read('frontend/components/BindCraft2Tab.js');
   assert.match(tabs, /onGoToSetup: has\('setup'\)/);
   assert.match(tabs, /onEditJob: has\('run'\)/);
   assert.match(tabs, /onCloneJob: has\('run'\)/);
@@ -19,7 +19,7 @@ test('Resubmit, Edit, Clone and Go to Setup need the tab they lead to', () => {
 });
 
 test('the server routes behind them ask for the same pages', () => {
-  const routes = read('backend/routes/abcfoldRoutes.js');
+  const routes = read('backend/routes/bindcraft2Routes.js');
   assert.match(routes, /router\.post\('\/jobs', coreApi\.authenticateToken, coreApi\.requirePage\('run'\)/);
   assert.match(routes, /router\.put\('\/settings', coreApi\.authenticateToken, coreApi\.requirePage\('setup'\)/);
 });
@@ -32,7 +32,7 @@ test('only the POSTs that only look are readRoutes, and no route asks requirePag
   assert.deepStrictEqual(manifest.readRoutes.map(r => `${r.method} ${r.path}`).sort(), [
     'POST /jobs/:id/download-ticket', 'POST /jobs/:id/report-ticket', 'POST /jobs/preview', 'POST /settings/preview'
   ]);
-  const routes = read('backend/routes/abcfoldRoutes.js');
+  const routes = read('backend/routes/bindcraft2Routes.js');
   for (const { path: route } of manifest.readRoutes) assert.ok(routes.includes(`router.post('${route}',`), route);
   // core throws on it, and the module would not load
   assert.doesNotMatch(routes + read('backend/routes/databaseRoutes.js'), /requirePage\([^\n]*level:/);
@@ -41,7 +41,7 @@ test('only the POSTs that only look are readRoutes, and no route asks requirePag
 });
 
 test('buttons that change something need write access, and an older core gives it', () => {
-  const tabs = read('frontend/components/ABCFoldTab.js');
+  const tabs = read('frontend/components/BindCraft2Tab.js');
   assert.match(tabs, /typeof access\.canWrite !== 'function' \|\| access\.canWrite\(key\)/);
   assert.match(tabs, /canDelete: may\('results'\)/);
   assert.match(tabs, /onCloneJob: has\('run'\) && may\('run'\)/);

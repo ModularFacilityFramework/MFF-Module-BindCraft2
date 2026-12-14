@@ -1,5 +1,5 @@
 // Run tab - collects one or more protein sequences and zero or more ligand
-// SMILES/CCD entries, plus model selection, and runs the job: POST /abcfold/jobs
+// SMILES/CCD entries, plus model selection, and runs the job: POST /bindcraft2/jobs
 // creates AND submits to Slurm in one request, no separate draft/submit steps.
 // The server builds the job script from these fields; the box below only shows
 // it.
@@ -149,11 +149,11 @@ function RunTab({ coreApi, selection, onJobCreated, onPrefillApplied, onEditingG
   // means no restore was attempted (an ordinary fresh Run tab), 'found'
   // means fields below were just populated from a real job.json, 'not_found'
   // means a Resubmit/Clone was requested but this job predates saved
-  // parameters (see ABCFoldTab.js's onEditJob/onCloneJob).
+  // parameters (see BindCraft2Tab.js's onEditJob/onCloneJob).
   const [restoreBanner, setRestoreBanner] = useState(null);
 
   useEffect(() => {
-    api.get('/abcfold/settings').then(res => {
+    api.get('/bindcraft2/settings').then(res => {
       const s = res.data;
       // The Setup defaults only start a NEW form; a restored draft keeps
       // whatever the user had chosen in it.
@@ -164,14 +164,14 @@ function RunTab({ coreApi, selection, onJobCreated, onPrefillApplied, onEditingG
       // with projectStorage, jobs are written to the project owner's folder
       if (s.workspace && !s.workspace.active && !s.projectStorage) {
         setWorkspaceActive(false);
-        setSettingsWarning('Your workspace storage isn’t available, so ABCFold jobs can’t be created — check the Setup tab.');
+        setSettingsWarning('Your workspace storage isn’t available, so BindCraft2 jobs can’t be created — check the Setup tab.');
       }
     }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
-  // prefill: a job's own job.json (see abcfoldRoutes.js's JOB_PARAMS_FILENAME),
-  // handed down by ABCFoldTab.js after ResultsTab.js's Resubmit or Clone
+  // prefill: a job's own job.json (see bindcraft2Routes.js's JOB_PARAMS_FILENAME),
+  // handed down by BindCraft2Tab.js after ResultsTab.js's Resubmit or Clone
   // action loads it - restores every field below to that job's own values,
   // ready to edit before running again. Only runs when prefillStatus is
   // 'found' - 'not_found' (the job predates saved parameters) deliberately
@@ -179,7 +179,7 @@ function RunTab({ coreApi, selection, onJobCreated, onPrefillApplied, onEditingG
   // raises restoreBanner instead; null (an ordinary fresh Run tab, no
   // restore attempted at all) does nothing here. Keyed on prefillStatus/
   // prefill's own identity (a fresh pair every time Resubmit/Clone fires,
-  // see ResultsTab.js/ABCFoldTab.js), not on any one field of it, so it
+  // see ResultsTab.js/BindCraft2Tab.js), not on any one field of it, so it
   // only re-applies when a genuinely new prefill request comes in - not on
   // every keystroke afterwards, which would stomp whatever's being typed.
   useEffect(() => {
@@ -224,7 +224,7 @@ function RunTab({ coreApi, selection, onJobCreated, onPrefillApplied, onEditingG
     setEditingJob(null);
     if (!editingJobId) return;
     let cancelled = false;
-    api.get(`/abcfold/jobs/${editingJobId}`).then(res => {
+    api.get(`/bindcraft2/jobs/${editingJobId}`).then(res => {
       if (!cancelled) setEditingJob(res.data);
     }).catch(err => {
       if (!cancelled && err.response && err.response.status === 404 && onEditingGone) onEditingGone();
@@ -268,7 +268,7 @@ function RunTab({ coreApi, selection, onJobCreated, onPrefillApplied, onEditingG
   }
 
   function refreshPreview() {
-    return api.post('/abcfold/jobs/preview', buildPayload())
+    return api.post('/bindcraft2/jobs/preview', buildPayload())
       .then(res => {
         setScriptPreview(res.data.sbatchScript);
         setInputJsonFilename(res.data.inputJsonFilename);
@@ -346,8 +346,8 @@ function RunTab({ coreApi, selection, onJobCreated, onPrefillApplied, onEditingG
     // POST /jobs, which creates its own new job/workDir regardless of
     // whether the fields on screen came from a clone's prefill.
     const request = editingJobId
-      ? api.post(`/abcfold/jobs/${editingJobId}/submit`, payload)
-      : api.post('/abcfold/jobs', payload);
+      ? api.post(`/bindcraft2/jobs/${editingJobId}/submit`, payload)
+      : api.post('/bindcraft2/jobs', payload);
 
     request
       .then(() => {

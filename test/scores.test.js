@@ -100,8 +100,8 @@ function sampleFiles() {
 }
 
 async function jobFolder(files) {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'abcfold-scores-'));
-  const dir = path.join(base, 'module-ABCFold', 'J1');
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'bindcraft2-scores-'));
+  const dir = path.join(base, 'module-BindCraft2', 'J1');
   for (const [name, content] of Object.entries(files)) {
     const file = path.join(dir, 'output', name);
     await fs.mkdir(path.dirname(file), { recursive: true });
@@ -180,7 +180,7 @@ test('an engine that was asked for and left nothing is listed with no models', a
   try {
     const { engines } = await jobScores(job.dir, ['boltz', 'chai1']);
     assert.deepStrictEqual(engines.map(e => [e.engine, e.models.length, e.best]), [['boltz', 0, null], ['chai1', 0, null]]);
-    assert.deepStrictEqual((await jobScores(path.join(job.base, 'module-ABCFold', 'J2'), ['boltz'])).engines[0].models, []);
+    assert.deepStrictEqual((await jobScores(path.join(job.base, 'module-BindCraft2', 'J2'), ['boltz'])).engines[0].models, []);
   } finally {
     await job.remove();
   }
@@ -197,7 +197,7 @@ test('GET /jobs/:id/scores: a job with no project is its owner\'s only; empty wh
     1: { id: 1, job_number: 1, owner_id: 1, status: 'COMPLETED', models_selected: 'boltz', output_dir: job.dir },
     2: { id: 2, job_number: 2, owner_id: 1, status: 'queued', models_selected: 'boltz', output_dir: job.dir }
   };
-  const buildRouter = require('../backend/routes/abcfoldRoutes');
+  const buildRouter = require('../backend/routes/bindcraft2Routes');
   const app = express();
   app.use(buildRouter({
     authenticateToken: (req, res, next) => { req.user = { id: Number(req.headers['x-user']) }; next(); },
