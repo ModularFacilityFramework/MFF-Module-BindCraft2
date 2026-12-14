@@ -1,0 +1,101 @@
+{
+  "id": "abcfold",
+  "label": "ABCFold",
+  "version": "0.1.164",
+  "tablePrefix": "abcfold_",
+  "mountPath": "/abcfold",
+  "accessLevels": true,
+  "pages": [
+    {
+      "key": "setup",
+      "label": "Setup",
+      "openByDefault": true
+    },
+    {
+      "key": "run",
+      "label": "Run",
+      "openByDefault": true
+    },
+    {
+      "key": "results",
+      "label": "Results",
+      "openByDefault": true
+    },
+    {
+      "key": "databases",
+      "label": "Genetic databases",
+      "admin": true
+    }
+  ],
+  "backendEntry": "backend/index.js",
+  "frontendEntry": "frontend/index.js",
+  "requires": [
+    "slurm",
+    "science"
+  ],
+  "optionalCalls": [
+    {
+      "module": "alphapulldown",
+      "page": "databases"
+    }
+  ],
+  "actsAsUsers": true,
+  "config": [
+    {
+      "key": "DATABASE_DIR",
+      "description": "Local sequence database folder; needed for jobs without MMseqs2 and to check MSA library versions."
+    },
+    {
+      "key": "MODEL_PARAMS",
+      "description": "AlphaFold 3 model parameters folder, readable by every user."
+    },
+    {
+      "key": "LIBRARY_DIR",
+      "description": "Shared MSA library folder, the same one AlphaPulldown uses."
+    },
+    {
+      "key": "TEMPLATE_ENV",
+      "description": "Optional: environment holding AlphaPulldown, used to redo templates alone. Default alphafold3_alphapulldown."
+    },
+    {
+      "key": "JOBS_AT_ONCE",
+      "description": "Optional: how many of one person's jobs may be with Slurm at the same time, 1 to 20. Default 4."
+    },
+    {
+      "key": "MAMBA_EXE",
+      "description": "Optional: absolute path of the micromamba program used by job scripts."
+    },
+    {
+      "key": "MAMBA_ROOT_PREFIX",
+      "description": "Optional: absolute path of the micromamba root folder used by job scripts."
+    }
+  ],
+  "readRoutes": [
+    {
+      "method": "POST",
+      "path": "/settings/preview"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/preview"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/:id/download-ticket"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/:id/report-ticket"
+    }
+  ],
+  "publicRoutes": [
+    {
+      "method": "GET",
+      "path": "/jobs/:id/report/:ticket/*"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs/:id/download-all/:ticket"
+    }
+  ]
+}

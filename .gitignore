@@ -1,0 +1,17 @@
+node_modules/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+coverage/
+*.tmp
+*.temp
+
+# Claude Code files - local to this machine, never committed
+CLAUDE.md
+CLAUDE.local.md
+.claude/
