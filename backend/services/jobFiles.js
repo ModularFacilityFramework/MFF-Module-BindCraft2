@@ -1,7 +1,7 @@
 // Every read of a job folder goes through here: only ordinary files that really
 // lie inside the folder BindCraft2 made for the job are used.
 //
-// This module makes <workspace>/module-BindCraft2/J<n>. The workspace is core's; the
+// This module makes <workspace>/module-BindCraft2/B<n>-<name>. The workspace is core's; the
 // two folders below it must be real folders, not links.
 //
 // Treat everything in a job folder as written by someone else: jobs can change
@@ -87,6 +87,40 @@ async function createJobFolder(jobDir, files) {
   }
 }
 
+// Writes files ([name, content]) into a run folder that already exists, replacing
+// what is there. A name that is a link is never followed (O_NOFOLLOW): the job
+// that runs in the folder could have put one there.
+async function writeJobFiles(jobDir, files) {
+  const handle = await openRealDir(await realJobDir(jobDir));
+  try {
+    for (const [file, content] of files) {
+      if (file !== path.basename(file)) throw outside();
+      const out = await fsp.open(inside(handle, file), constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o644);
+      try {
+        await out.writeFile(content, 'utf8');
+      } finally {
+        await out.close();
+      }
+    }
+  } finally {
+    await handle.close();
+  }
+}
+
+// Renames a file inside a run folder (the entry itself, never what it points at);
+// nothing happens when it is not there.
+async function renameJobFile(jobDir, from, to) {
+  if (from !== path.basename(from) || to !== path.basename(to)) throw outside();
+  const handle = await openRealDir(await realJobDir(jobDir));
+  try {
+    await fsp.rename(inside(handle, from), inside(handle, to));
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  } finally {
+    await handle.close();
+  }
+}
+
 // Removes one entry of an opened folder and everything in it. A link is removed
 // itself, never what it points at.
 async function removeEntry(parentHandle, name, depth) {
@@ -136,9 +170,7 @@ async function removeJobFolder(jobDir) {
     // A job can leave folders that only its owner may empty.
     if (['EACCES', 'EPERM', 'ENOTEMPTY'].includes(err.code)) {
       const name = path.basename(path.resolve(jobDir));
-      // a member's job sits in the project owner's storage (jobStorage.js)
-      const where = name.startsWith('project-') ? "the project owner's storage" : 'your workspace';
-      err.message = `The folder module-BindCraft2/${name} in ${where} could not be removed completely: `
+      err.message = `The folder module-BindCraft2/${name} in your workspace could not be removed completely: `
         + 'some of what the job wrote there can only be removed by you. Remove it, then try again.';
       throw err;
     }
@@ -179,6 +211,6 @@ async function openJobFile(jobDir, relative, within = '') {
 }
 
 module.exports = {
-  realJobDir, openRealDir, inside, createJobFolder, removeJobFolder, openUnder, openJobFile,
+  realJobDir, openRealDir, inside, createJobFolder, writeJobFiles, renameJobFile, removeJobFolder, openUnder, openJobFile,
   MAX_DEPTH, OUTSIDE, NOT_A_FILE
 };

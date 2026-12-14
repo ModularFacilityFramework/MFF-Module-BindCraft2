@@ -2,13 +2,13 @@
   "name": "mff-module-bindcraft2",
   "version": "0.1.0",
   "private": true,
-  "description": "MFF-core feature module BindCraft2 (currently runs ABCFold jobs).",
+  "description": "MFF-core feature module BindCraft2 (runs BindCraft2 design campaigns through the Slurm module).",
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
     "lint": "eslint backend frontend --ext .js",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "express": "^5.1.0",

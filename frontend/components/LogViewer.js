@@ -9,7 +9,7 @@ import styles from '../styles/LogViewer.module.css';
 // Only the last MAX_LOG_LINES lines are put in the page. tqdm redraws and
 // model logs can run to tens of thousands of lines; rendering all of them
 // makes the tab sluggish for no benefit, since the newest are what matters
-// while a job runs. The full file is always available from the Files tab.
+// while a job runs. The full file stays in the run folder.
 const MAX_LOG_LINES = 5000;
 
 // How close to the bottom (px) still counts as "at the bottom" - a scroll
@@ -57,8 +57,8 @@ function LogViewer({ text }) {
     <div className={styles.wrap}>
       {hidden > 0 && (
         <p className={styles.notice}>
-          Showing the last {MAX_LOG_LINES.toLocaleString()} lines ({hidden.toLocaleString()} earlier lines
-          not shown) — download the full file from the Files tab.
+          Showing the last {MAX_LOG_LINES} lines ({hidden} earlier lines not shown); the full file
+          stays in the run folder.
         </p>
       )}
       <div className={styles.box} ref={boxRef} onScroll={handleScroll}>

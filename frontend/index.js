@@ -24,7 +24,7 @@ export function register(coreApi) {
     component: () => <BindCraft2Tab coreApi={coreApi} />,
     position: 20,
     // Short text for the left menu (core >= 0.1.275; an older core ignores it).
-    icon: 'AF',
+    icon: 'BC',
     sidebarEntry: true
   });
 }

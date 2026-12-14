@@ -1,101 +1,71 @@
 {
   "id": "bindcraft2",
   "label": "BindCraft2",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "tablePrefix": "bindcraft2_",
   "mountPath": "/bindcraft2",
   "accessLevels": true,
   "pages": [
     {
-      "key": "setup",
-      "label": "Setup",
+      "key": "new",
+      "label": "New campaign",
       "openByDefault": true
     },
     {
-      "key": "run",
-      "label": "Run",
+      "key": "runs",
+      "label": "Runs",
       "openByDefault": true
-    },
-    {
-      "key": "results",
-      "label": "Results",
-      "openByDefault": true
-    },
-    {
-      "key": "databases",
-      "label": "Genetic databases",
-      "admin": true
     }
   ],
   "backendEntry": "backend/index.js",
   "frontendEntry": "frontend/index.js",
   "requires": [
-    "slurm",
-    "science"
+    "slurm"
   ],
-  "optionalCalls": [
-    {
-      "module": "alphapulldown",
-      "page": "databases"
-    }
-  ],
-  "actsAsUsers": true,
   "config": [
     {
-      "key": "DATABASE_DIR",
-      "description": "Local sequence database folder; needed for jobs without MMseqs2 and to check MSA library versions."
+      "key": "INSTALL_DIR",
+      "description": "Optional: the BindCraft2 installation (an editable install; the clone is the installation). Default /home/linuxhomes/software/BindCraft2."
     },
     {
-      "key": "MODEL_PARAMS",
-      "description": "AlphaFold 3 model parameters folder, readable by every user."
+      "key": "WEIGHTS_DIR",
+      "description": "Optional: the AlphaFold weights folder, exported to jobs as BINDCRAFT_WEIGHTS. Default /home/linuxhomes/software/bindcraft2-weights."
     },
     {
-      "key": "LIBRARY_DIR",
-      "description": "Shared MSA library folder, the same one AlphaPulldown uses."
+      "key": "COMPILE_CACHE_DIR",
+      "description": "Optional: shared JAX compile cache, writable by every user's account (group-writable, setgid). Jobs use <this folder>/<GPU card name>. Default /home/linuxhomes/software/bindcraft2-compile-cache."
     },
     {
-      "key": "TEMPLATE_ENV",
-      "description": "Optional: environment holding AlphaPulldown, used to redo templates alone. Default alphafold3_alphapulldown."
-    },
-    {
-      "key": "JOBS_AT_ONCE",
-      "description": "Optional: how many of one person's jobs may be with Slurm at the same time, 1 to 20. Default 4."
+      "key": "ENV_NAME",
+      "description": "Optional: the micromamba environment BindCraft2 is installed in. Default bindcraft2."
     },
     {
       "key": "MAMBA_EXE",
-      "description": "Optional: absolute path of the micromamba program used by job scripts."
+      "description": "Optional: absolute path of the micromamba program used by job scripts. Default /home/linuxhomes/software/micromamba/micromamba."
     },
     {
       "key": "MAMBA_ROOT_PREFIX",
-      "description": "Optional: absolute path of the micromamba root folder used by job scripts."
-    }
-  ],
-  "readRoutes": [
-    {
-      "method": "POST",
-      "path": "/settings/preview"
+      "description": "Optional: absolute path of the micromamba root folder used by job scripts. Default /home/linuxhomes/software/micromamba."
     },
     {
-      "method": "POST",
-      "path": "/jobs/preview"
+      "key": "WORKERS_PER_GPU",
+      "description": "Optional: design workers per GPU (BINDCRAFT_WORKERS_PER_GPU), 1 to 8. Default 1, which is what a 24 GB MIG slice holds."
     },
     {
-      "method": "POST",
-      "path": "/jobs/:id/download-ticket"
+      "key": "PARTITION",
+      "description": "Optional: Slurm partition for campaigns. Default gpu."
     },
     {
-      "method": "POST",
-      "path": "/jobs/:id/report-ticket"
-    }
-  ],
-  "publicRoutes": [
-    {
-      "method": "GET",
-      "path": "/jobs/:id/report/:ticket/*"
+      "key": "CPUS_PER_TASK",
+      "description": "Optional: CPUs per campaign job, 1 to 96. Default 8."
     },
     {
-      "method": "GET",
-      "path": "/jobs/:id/download-all/:ticket"
+      "key": "MEMORY",
+      "description": "Optional: memory per campaign job, for example 64G. Default 64G."
+    },
+    {
+      "key": "TIME_LIMIT",
+      "description": "Optional: wall time per campaign job, H:MM:SS or D-HH:MM:SS. Default 24:00:00."
     }
   ]
 }
