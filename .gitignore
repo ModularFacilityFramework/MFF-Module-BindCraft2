@@ -15,3 +15,7 @@ coverage/
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# Python bytecode
+__pycache__/
+*.pyc
