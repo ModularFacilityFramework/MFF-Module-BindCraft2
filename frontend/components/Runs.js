@@ -1,6 +1,5 @@
-// Runs: the campaigns of this person (an administrator or developer may switch
-// to everybody's), with Slurm's state and progress, and Resubmit / Cancel /
-// Delete. Opening one shows RunDetail. The list, search, filter, sort and the
+// Runs: the campaigns of this person, with Slurm's state and progress, and
+// Resubmit / Cancel / Delete. Opening one shows RunDetail. The list, search, filter, sort and the
 // open run are remembered per user.
 import React, { useCallback, useEffect, useState } from 'react';
 import { usePageState } from '../usePageState';
@@ -19,7 +18,7 @@ function matches(run, filter, search) {
   if (filter === 'finished' && run.status !== 'COMPLETED') return false;
   if (filter === 'problem' && !(isEnded(run.status) && run.status !== 'COMPLETED') && run.status !== 'NOT_SENT') return false;
   if (!search) return true;
-  const text = [runLabel(run), run.note, run.modality, run.target_label, run.owner_name, run.status].join(' ').toLowerCase();
+  const text = [runLabel(run), run.note, run.modality, run.target_label, run.status].join(' ').toLowerCase();
   return search.toLowerCase().split(/\s+/).every(word => text.includes(word));
 }
 
@@ -27,15 +26,14 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
   const api = coreApi.api;
   const [filter, setFilter] = usePageState(coreApi, 'runs.filter', 'all', v => FILTERS.includes(v));
   const [search, setSearch] = usePageState(coreApi, 'runs.search', '', v => typeof v === 'string');
-  const [everyone, setEveryone] = usePageState(coreApi, 'runs.everyone', false, v => typeof v === 'boolean');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [deleteAsk, setDeleteAsk] = useState(null);
 
-  const load = useCallback(() => api.get('/bindcraft2/runs', { params: { scope: everyone ? 'all' : 'own' } })
+  const load = useCallback(() => api.get('/bindcraft2/runs')
     .then(res => { setData(res.data); setError(''); })
-    .catch(err => setError(errorText(err))), [api, everyone]);
+    .catch(err => setError(errorText(err))), [api]);
 
   useEffect(() => { load(); }, [load]);
   const anyActive = data ? data.runs.some(r => isWithSlurm(r.status)) : false;
@@ -50,7 +48,6 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
   const { SortHeader } = coreApi.ui;
   const table = useSortedRows(rows, {
     run: { value: r => r.run_number, type: 'number' },
-    owner: r => r.owner_name || '',
     state: r => r.status,
     progress: { value: r => (r.requested_designs ? (r.accepted_designs || 0) / r.requested_designs : null), type: 'number' },
     modality: r => r.modality,
@@ -90,9 +87,6 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
           <option value="finished">Finished</option>
           <option value="problem">Failed or not sent</option>
         </select>
-        {data && data.canSeeAll && (
-          <label><input type="checkbox" checked={everyone} onChange={e => setEveryone(e.target.checked)} /> Everybody's runs</label>
-        )}
         <span className={styles.grow} />
         <button type="button" className={`${styles.button} ${styles.buttonPlain}`} onClick={load}>Refresh</button>
         <Help coreApi={coreApi} page="runs" label="About the Runs page" />
@@ -105,7 +99,6 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
             <thead>
               <tr>
                 <SortHeader table={table} column="run">Run</SortHeader>
-                {data.scope === 'all' && <SortHeader table={table} column="owner">Owner</SortHeader>}
                 <SortHeader table={table} column="state">State</SortHeader>
                 <SortHeader table={table} column="progress">Progress</SortHeader>
                 <SortHeader table={table} column="modality">Modality</SortHeader>
@@ -118,7 +111,6 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
               {table.rows.map(run => (
                 <tr key={run.id}>
                   <td><button type="button" className={styles.linkButton} onClick={() => setOpenRun(run.id)}>{runLabel(run)}</button></td>
-                  {data.scope === 'all' && <td>{run.owner_name}</td>}
                   <td><StatusBadge status={run.status} /></td>
                   <td>
                     <ProgressBar percent={progressPercent(run)} />
@@ -146,7 +138,7 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
                 </tr>
               ))}
               {!table.rows.length && (
-                <tr><td colSpan={data.scope === 'all' ? 8 : 7} className={styles.muted}>No runs yet.</td></tr>
+                <tr><td colSpan={7} className={styles.muted}>No runs yet.</td></tr>
               )}
             </tbody>
           </table>

@@ -169,13 +169,14 @@ test('people see their own runs; administrators see and act on everybody\'s', { 
     const made = (await s.call('ann', 'POST', '/campaigns', form)).body;
     assert.strictEqual((await s.call('ann', 'GET', '/runs')).body.runs.length, 1);
     assert.strictEqual((await s.call('bob', 'GET', '/runs')).body.runs.length, 0);
-    assert.strictEqual((await s.call('bob', 'GET', '/runs?scope=all')).body.runs.length, 0, 'scope=all is for staff only');
+    assert.strictEqual((await s.call('bob', 'GET', '/runs?scope=all')).body.runs.length, 0, 'there is no combined list');
     for (const [method, url] of [['GET', ''], ['GET', '/results'], ['GET', '/log'], ['GET', '/settings'], ['POST', '/cancel'], ['POST', '/resubmit'], ['DELETE', '']]) {
       assert.strictEqual((await s.call('bob', method, `/runs/${made.id}${url}`)).status, 404, `${method} ${url}`);
     }
-    const all = await s.call('root', 'GET', '/runs?scope=all');
-    assert.strictEqual(all.body.runs.length, 1);
-    assert.strictEqual(all.body.runs[0].owner_name, 'ann');
+    assert.strictEqual((await s.call('root', 'GET', '/runs?scope=all')).body.runs.length, 0, 'no combined list, not even for staff');
+    // staff can still open and act on a person's run by going to it
+    assert.strictEqual((await s.call('root', 'GET', `/runs/${made.id}`)).body.owner_name, 'ann');
+    assert.strictEqual((await s.call('root', 'GET', `/runs/${made.id}/results`)).status, 200);
     assert.strictEqual((await s.call('root', 'POST', `/runs/${made.id}/cancel`)).status, 200);
   } finally { await s.done(); }
 });

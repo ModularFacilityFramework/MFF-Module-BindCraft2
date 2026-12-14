@@ -252,15 +252,13 @@ module.exports = function buildRunsRouter(coreApi) {
     }
   });
 
-  // GET /api/bindcraft2/runs - the caller's own runs; ?scope=all for an
-  // administrator or developer: every user's.
+  // GET /api/bindcraft2/runs - the caller's own runs, and only those: no route
+  // pools every user's runs. An administrator or developer can still open and act
+  // on another person's run by its id (actableRun).
   router.get('/runs', coreApi.authenticateToken, coreApi.requirePage('runs'), async (req, res) => {
     const conn = await coreApi.pool.getConnection();
     try {
-      const all = req.query.scope === 'all' && isStaff(req.user);
-      const rows = all
-        ? await conn.query(`SELECT ${LIST_COLUMNS} FROM bindcraft2_runs ORDER BY id DESC LIMIT 2000`)
-        : await conn.query(`SELECT ${LIST_COLUMNS} FROM bindcraft2_runs WHERE owner_id = ? ORDER BY id DESC LIMIT 2000`, [req.user.id]);
+      const rows = await conn.query(`SELECT ${LIST_COLUMNS} FROM bindcraft2_runs WHERE owner_id = ? ORDER BY id DESC LIMIT 2000`, [req.user.id]);
       const refreshed = [];
       // every run still with Slurm is read again; the others stay as stored
       const live = rows.filter(r => inFlight(r.status)).slice(0, 40);
@@ -271,13 +269,8 @@ module.exports = function buildRunsRouter(coreApi) {
         const fresh = await refreshRun(req, conn, await storeProgress(conn, full));
         byId.set(r.id, fresh);
       }));
-      const users = all ? await coreApi.listUsers() : [];
-      const names = new Map(users.map(u => [u.id, u.username]));
-      for (const row of rows) {
-        const row2 = byId.has(row.id) ? present(byId.get(row.id)) : row;
-        refreshed.push({ ...row2, ...(all ? { owner_name: names.get(row.owner_id) || '' } : {}) });
-      }
-      res.json({ runs: refreshed, scope: all ? 'all' : 'own', canSeeAll: isStaff(req.user) });
+      for (const row of rows) refreshed.push(byId.has(row.id) ? present(byId.get(row.id)) : row);
+      res.json({ runs: refreshed });
     } catch (err) {
       problem(res, err);
     } finally {

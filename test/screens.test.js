@@ -44,8 +44,14 @@ test('every page keeps its state per user', () => {
   assert.match(read('components/BindCraft2Tab.js'), /usePageState\(coreApi, 'tab'/);
   assert.match(read('components/BindCraft2Tab.js'), /usePageState\(coreApi, 'runs\.open'/);
   assert.match(read('components/NewCampaign.js'), /usePageState\(coreApi, 'new\.draft'/);
-  for (const key of ['runs.filter', 'runs.search', 'runs.everyone']) assert.match(read('components/Runs.js'), new RegExp(`usePageState\\(coreApi, '${key.replace('.', '\\.')}'`));
+  for (const key of ['runs.filter', 'runs.search']) assert.match(read('components/Runs.js'), new RegExp(`usePageState\\(coreApi, '${key.replace('.', '\\.')}'`));
   for (const key of ['detail.stream', 'detail.design', 'detail.columns']) assert.match(read('components/RunDetail.js'), new RegExp(`usePageState\\(coreApi, '${key.replace('.', '\\.')}'`));
+});
+
+test('no page or route pools every user\'s runs into one list', () => {
+  assert.doesNotMatch(read('components/Runs.js'), /scope|everyone|Everybody|owner/i);
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'backend', 'routes', 'runsRoutes.js'), 'utf8');
+  assert.doesNotMatch(routes, /scope=all|req\.query\.scope|FROM bindcraft2_runs ORDER BY/);
 });
 
 test('the manifest keeps no access settings of its own and uses core\'s pages', () => {

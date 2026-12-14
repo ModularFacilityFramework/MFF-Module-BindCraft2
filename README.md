@@ -16,8 +16,8 @@ Declared in `module.manifest.json`, shown according to core's Access page (read 
   a run note. "Show the settings" shows the exact `settings.json`, `metadata.json`, command and Slurm script before
   anything is sent. The form is kept as a draft per user.
 - **Runs** (`runs`): the person's campaigns with the Slurm state, progress (accepted designs of those wanted and
-  trajectories spent), Cancel, Resubmit and Delete. Administrators and developers can switch to everybody's runs and
-  act on any of them. Opening a run shows its **detail**: ranked designs (sortable, all metrics, binder sequence to
+  trajectories spent), Cancel, Resubmit and Delete. The page lists only the person's own runs; no page pools every user's runs. An
+  administrator or developer can open and act on another person's run (the routes accept its id). Opening a run shows its **detail**: ranked designs (sortable, all metrics, binder sequence to
   copy or download as FASTA, the `.cif`), campaign statistics (`summary.csv`), what ran (BindCraft2 version, source
   revision, checkpoint SHA-256 from `campaign_metadata.json`), the settings used, and the Slurm log.
 
