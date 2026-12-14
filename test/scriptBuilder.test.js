@@ -31,7 +31,7 @@ test('the script is valid bash and never starts with more than one GPU device', 
   assert.match(script, /exit 3/);
   assert.ok(script.indexOf('exit 3') < script.indexOf('bindcraft design'));
   // run only the guard, with two devices visible and then one
-  const guard = script.slice(script.indexOf('devices=$('), script.indexOf('# One compile cache'));
+  const guard = script.slice(script.indexOf('devices=$('), script.indexOf('# Compiled code'));
   const two = spawnSync('bash', ['-c', guard], { env: { CUDA_VISIBLE_DEVICES: '0,1', PATH: process.env.PATH } });
   assert.strictEqual(two.status, 3);
   assert.match(String(two.stderr), /exactly one is needed/);
@@ -39,10 +39,42 @@ test('the script is valid bash and never starts with more than one GPU device', 
   assert.strictEqual(spawnSync('bash', ['-c', guard], { env: { PATH: process.env.PATH } }).status, 3);
 });
 
-test('the compile cache gets one folder per card, written by the script, not set to the shared root', () => {
+test('the compile cache is private to the user, with one folder per card below it', () => {
   assert.match(script, /cache_root='\/home\/linuxhomes\/software\/bindcraft2-compile-cache'/);
-  assert.match(script, /export JAX_COMPILATION_CACHE_DIR="\$cache_root\/\$card"/);
-  assert.doesNotMatch(script, /^export JAX_COMPILATION_CACHE_DIR='/m);
+  assert.match(script, /user_cache="\$cache_root\/\$\(id -un\)"/);
+  assert.match(script, /chmod 700 "\$user_cache"/);
+  assert.match(script, /export JAX_COMPILATION_CACHE_DIR="\$user_cache\/\$card"/);
+  assert.doesNotMatch(script, /JAX_COMPILATION_CACHE_DIR="\$cache_root/);
+  assert.ok(script.indexOf('chmod 700') < script.indexOf('export JAX_COMPILATION_CACHE_DIR'));
+});
+
+test('the cache folder is made 700 for the user, and refused when it belongs to somebody else', async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bc2-cache-'));
+  try {
+    const custom = buildSubmitScript({ jobName: 'x', config: { ...config, compileCacheDir: root } });
+    // a fake nvidia-smi names the card
+    const bin = path.join(root, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'nvidia-smi'), '#!/bin/bash\necho "NVIDIA RTX 6000"\n', { mode: 0o755 });
+    const part = custom.slice(custom.indexOf('# Compiled code'), custom.indexOf('bindcraft design settings.json'));
+    const run = () => spawnSync('bash', ['-c', `${part}\necho "CACHE=$JAX_COMPILATION_CACHE_DIR"`], { env: { CUDA_VISIBLE_DEVICES: '0', PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' });
+    const user = spawnSync('id', ['-un'], { encoding: 'utf8' }).stdout.trim();
+    const out = run();
+    assert.match(out.stdout, new RegExp(`CACHE=${root}/${user}/NVIDIA_RTX_6000\\n`));
+    assert.strictEqual(fs.statSync(path.join(root, user)).mode & 0o777, 0o700);
+    assert.ok(fs.statSync(path.join(root, user, 'NVIDIA_RTX_6000')).isDirectory());
+    // a folder of that name that is not the user's (here: a link to somebody's) is not used
+    fs.rmSync(path.join(root, user), { recursive: true });
+    fs.mkdirSync(path.join(root, 'elsewhere'));
+    fs.symlinkSync(path.join(root, 'elsewhere'), path.join(root, user));
+    const linked = run();
+    assert.doesNotMatch(linked.stdout, /CACHE=.+\S/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('extra environment and arguments for a later addition are quoted', () => {

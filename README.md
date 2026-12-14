@@ -33,7 +33,7 @@ state (tab, open run, filters, search, sort, open sections, shown columns, the d
   a caller) as the person who sends it, named `bc2-<name>`.
 - The script asks for one GPU (`--gres=gpu:1` on partition `gpu`; on the MIG card Slurm hands out one 24 GB slice and
   sets `CUDA_VISIBLE_DEVICES`), activates the site's `bindcraft2` micromamba environment, sets `BINDCRAFT_WEIGHTS`,
-  `BINDCRAFT_WORKERS_PER_GPU` and `JAX_COMPILATION_CACHE_DIR` (shared cache, one subfolder per card name), refuses to
+  `BINDCRAFT_WORKERS_PER_GPU` and `JAX_COMPILATION_CACHE_DIR` (per-user cache folder, mode 700, under the shared cache root, with one subfolder per card name; the root is setgid+sticky), refuses to
   start if more than one GPU device is visible, and runs
   `bindcraft design settings.json --metadata metadata.json`.
 - Resubmit sends the same folder again: BindCraft2's `resume` setting (on by default) continues from what the folder
