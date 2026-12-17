@@ -81,6 +81,10 @@ site's installation.
 | `WORKERS_PER_GPU` | `1` |
 | `PARTITION`, `CPUS_PER_TASK`, `MEMORY`, `TIME_LIMIT` | `gpu`, `8`, `64G`, `24:00:00` |
 
+## Daily report
+
+With core 0.1.379 or later the module adds its part to the daily report (area `prediction`): one sentence (campaigns finished, failed, running, waiting), four figures, the failed campaigns and the ones waiting very long for a GPU (12 hours or more) as items with a link, and a graph of campaigns sent per day. It reads only the module's own `bindcraft2_runs` table: no call to Slurm. A run's state is stored when somebody looks at it, so a run that ended while nobody looked is counted when its end is next recorded, and a run whose stored state is older than 6 hours is reported as "not looked at lately" instead of guessed at. Requeued and preempted jobs and the person's own cancellations are not failures. An older core without `registerDailyReport` loads the module as before. Code: `backend/services/dailyReport.js`.
+
 ## Tests
 
 ```bash

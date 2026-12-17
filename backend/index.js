@@ -6,6 +6,7 @@ const express = require('express');
 const manifest = require('../module.manifest.json');
 const createPool = require('./config/database');
 const buildRunsRouter = require('./routes/runsRoutes');
+const { createDailyReport } = require('./services/dailyReport');
 
 module.exports = function register(coreApi) {
   // createPool needs coreApi.getModuleConfig(), which is only bound to this
@@ -14,6 +15,15 @@ module.exports = function register(coreApi) {
   const moduleApi = { ...coreApi, pool: createPool(coreApi) };
   const router = express.Router();
   router.use(buildRunsRouter(moduleApi));
+  // This module's part of the daily report (core >= 0.1.379). An older core has no
+  // registerDailyReport, and a refusal here must never stop the module loading.
+  if (typeof coreApi.registerDailyReport === 'function') {
+    try {
+      coreApi.registerDailyReport(createDailyReport({ coreApi, pool: moduleApi.pool }), { area: 'prediction' });
+    } catch (err) {
+      console.warn(`[bindcraft2] daily report not registered: ${err && err.message ? err.message : err}`);
+    }
+  }
   return {
     router,
     moduleId: manifest.id,
