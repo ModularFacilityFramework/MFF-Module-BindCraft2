@@ -56,7 +56,8 @@ test('no page or route pools every user\'s runs into one list', () => {
 
 test('the manifest keeps no access settings of its own and uses core\'s pages', () => {
   const manifest = require('../module.manifest.json');
-  assert.deepStrictEqual(manifest.pages.map(p => p.key), ['new', 'runs']);
+  assert.deepStrictEqual(manifest.pages.map(p => p.key), ['new', 'runs', 'setup']);
+  assert.ok(!manifest.pages.find(p => p.key === 'setup').openByDefault, 'Setup is for administrators and developers unless core\'s Access page grants it');
   assert.strictEqual(manifest.id, 'bindcraft2');
   assert.strictEqual(manifest.tablePrefix, 'bindcraft2_');
   assert.deepStrictEqual(manifest.requires, ['slurm']);

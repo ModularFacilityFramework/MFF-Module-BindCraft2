@@ -21,6 +21,7 @@ const USERS = {
 // The few statements the routes use, understood just well enough.
 function fakePool() {
   const rows = [];
+  const settings = {};
   let nextId = 1;
   const clone = r => ({ ...r });
   const query = async (sql, params = []) => {
@@ -58,9 +59,16 @@ function fakePool() {
       if (at >= 0) rows.splice(at, 1);
       return { affectedRows: 1 };
     }
+    if (/^SELECT setting_key, setting_value FROM bindcraft2_settings$/.test(sql)) {
+      return Object.entries(settings).map(([setting_key, v]) => ({ setting_key, setting_value: v.value }));
+    }
+    if (/^INSERT INTO bindcraft2_settings .* ON DUPLICATE KEY UPDATE/.test(sql)) {
+      settings[params[0]] = { value: params[1], by: params[2] };
+      return { affectedRows: 1 };
+    }
     throw new Error(`the fake table does not understand: ${sql}`);
   };
-  return { rows, getConnection: async () => ({ query, release() {} }) };
+  return { rows, settings, getConnection: async () => ({ query, release() {} }) };
 }
 
 async function setup() {
@@ -115,6 +123,7 @@ esac
   const app = express();
   app.use(express.json({ limit: '1mb' }));
   app.use('/api/bindcraft2', require('../backend/routes/runsRoutes')(coreApi));
+  app.use('/api/bindcraft2', require('../backend/routes/settingsRoutes')(coreApi));
   const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}/api/bindcraft2`;
   const call = async (who, method, url, body) => {
@@ -122,7 +131,7 @@ esac
     const type = res.headers.get('content-type') || '';
     return { status: res.status, body: type.includes('json') ? await res.json() : await res.text() };
   };
-  return { dir, slurm, pool, call, done: async () => { await new Promise(r => server.close(r)); await fs.rm(dir, { recursive: true, force: true }); } };
+  return { dir, slurm, pool, coreApi, call, done: async () => { await new Promise(r => server.close(r)); await fs.rm(dir, { recursive: true, force: true }); } };
 }
 
 const form = { campaignName: 'pdl1', modalities: ['binder'], targetMode: 'shipped', shippedTargets: ['hPDL1'], numberOfFinalDesigns: '3', note: 'a note' };
@@ -261,5 +270,65 @@ test('a campaign Slurm refuses is kept as "not sent" with the reason, and can be
     const ok = await s.call('ann', 'POST', `/runs/${refused.body.run.id}/resubmit`);
     assert.strictEqual(ok.status, 200);
     assert.strictEqual(ok.body.status, 'SUBMITTED');
+  } finally { await s.done(); }
+});
+
+test('the Setup page lists the folders, saves them, and a saved folder is used by the next campaign', { skip }, async () => {
+  const s = await setup();
+  try {
+    const first = await s.call('root', 'GET', '/settings');
+    assert.strictEqual(first.status, 200);
+    assert.deepStrictEqual(first.body.settings.map(f => f.key), ['INSTALL_DIR', 'WEIGHTS_DIR', 'COMPILE_CACHE_DIR', 'MAMBA_EXE', 'MAMBA_ROOT_PREFIX']);
+    const install = first.body.settings.find(f => f.key === 'INSTALL_DIR');
+    assert.strictEqual(install.source, 'environment');
+    assert.strictEqual(install.exists, true);
+    const weights = first.body.settings.find(f => f.key === 'WEIGHTS_DIR');
+    assert.strictEqual(weights.source, 'built-in', 'until one is saved, today\'s value counts');
+
+    // today's value is in the script until a value is saved
+    const before = await s.call('ann', 'POST', '/campaigns/preview', form);
+    assert.match(before.body.script, /\/home\/linuxhomes\/software\/bindcraft2-weights/);
+
+    const saved = await s.call('root', 'PUT', '/settings', { values: { WEIGHTS_DIR: '/data/bc2-weights/' } });
+    assert.strictEqual(saved.status, 200);
+    assert.strictEqual(saved.body.settings.find(f => f.key === 'WEIGHTS_DIR').value, '/data/bc2-weights');
+    assert.strictEqual(saved.body.settings.find(f => f.key === 'WEIGHTS_DIR').source, 'saved');
+    assert.strictEqual(saved.body.settings.find(f => f.key === 'WEIGHTS_DIR').exists, false, 'a folder that is not on the server is marked');
+    assert.strictEqual(s.pool.settings.WEIGHTS_DIR.by, 1, 'who saved it is kept');
+
+    const after = await s.call('ann', 'POST', '/campaigns/preview', form);
+    assert.match(after.body.script, /\/data\/bc2-weights/);
+    assert.doesNotMatch(after.body.script, /bindcraft2-weights/);
+  } finally { await s.done(); }
+});
+
+test('a saved folder wins over the .env value; bad values are refused and nothing is saved', { skip }, async () => {
+  const s = await setup();
+  try {
+    for (const values of [{ INSTALL_DIR: 'relative/path' }, { INSTALL_DIR: '/a/../b' }, { INSTALL_DIR: '/has space' }, { INSTALL_DIR: '' }, { NOPE: '/x' }, {}, { WEIGHTS_DIR: '/ok', INSTALL_DIR: 'bad' }]) {
+      const r = await s.call('root', 'PUT', '/settings', { values });
+      assert.strictEqual(r.status, 400, JSON.stringify(values));
+    }
+    assert.deepStrictEqual(s.pool.settings, {}, 'a refused save keeps none of its values');
+    const other = path.join(s.dir, 'other-install');
+    await fs.mkdir(path.join(other, 'settings', 'core'), { recursive: true });
+    await fs.writeFile(path.join(other, 'settings', 'core', 'default.json'), JSON.stringify({ min_iptm_final: 0.5 }));
+    const r = await s.call('root', 'PUT', '/settings', { values: { INSTALL_DIR: other } });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.body.settings.find(f => f.key === 'INSTALL_DIR').value, other);
+  } finally { await s.done(); }
+});
+
+test('the first start saves today\'s folders as settings, keeps a value already saved, and uses the .env value over the built-in one', { skip }, async () => {
+  const s = await setup();
+  try {
+    const { seedMissing } = require('../backend/services/siteSettings');
+    s.pool.settings.WEIGHTS_DIR = { value: '/already/saved', by: 9 };
+    const written = await seedMissing(s.coreApi, s.pool);
+    assert.deepStrictEqual(written.sort(), ['COMPILE_CACHE_DIR', 'INSTALL_DIR', 'MAMBA_EXE', 'MAMBA_ROOT_PREFIX']);
+    assert.strictEqual(s.pool.settings.WEIGHTS_DIR.value, '/already/saved');
+    assert.strictEqual(s.pool.settings.INSTALL_DIR.value, s.coreApi.getModuleConfig().INSTALL_DIR);
+    assert.strictEqual(s.pool.settings.INSTALL_DIR.by, null, 'saved by the module, not by a person');
+    assert.deepStrictEqual(await seedMissing(s.coreApi, s.pool), [], 'a second start saves nothing more');
   } finally { await s.done(); }
 });

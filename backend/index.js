@@ -6,6 +6,8 @@ const express = require('express');
 const manifest = require('../module.manifest.json');
 const createPool = require('./config/database');
 const buildRunsRouter = require('./routes/runsRoutes');
+const buildSettingsRouter = require('./routes/settingsRoutes');
+const { seedMissing } = require('./services/siteSettings');
 const { createDailyReport } = require('./services/dailyReport');
 
 module.exports = function register(coreApi) {
@@ -15,6 +17,13 @@ module.exports = function register(coreApi) {
   const moduleApi = { ...coreApi, pool: createPool(coreApi) };
   const router = express.Router();
   router.use(buildRunsRouter(moduleApi));
+  router.use(buildSettingsRouter(moduleApi));
+  // Once: save today's folders as the Setup page's values, so nothing changes for
+  // campaigns being sent now. Never stops the module from loading; the value counts
+  // as before until it is saved.
+  seedMissing(moduleApi, moduleApi.pool).catch(err => {
+    console.warn(`[bindcraft2] the folders could not be saved as settings yet: ${err && err.message ? err.message : err}`);
+  });
   // This module's part of the daily report (core >= 0.1.379). An older core has no
   // registerDailyReport, and a refusal here must never stop the module loading.
   if (typeof coreApi.registerDailyReport === 'function') {

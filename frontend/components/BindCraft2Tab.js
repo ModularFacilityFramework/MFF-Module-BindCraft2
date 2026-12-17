@@ -17,12 +17,14 @@ import { usePageState } from '../usePageState';
 import { Help } from '../help';
 import NewCampaign from './NewCampaign';
 import Runs from './Runs';
+import Setup from './Setup';
 import manifest from '../../module.manifest.json';
 import styles from '../styles/BindCraft2Tab.module.css';
 
 const TABS = [
   { key: 'new', label: 'New campaign' },
-  { key: 'runs', label: 'Runs' }
+  { key: 'runs', label: 'Runs' },
+  { key: 'setup', label: 'Setup' }
 ];
 
 function BindCraft2Tab({ coreApi }) {
@@ -80,6 +82,7 @@ function BindCraft2Tab({ coreApi }) {
         {currentTab.key === 'runs' && (
           <Runs coreApi={coreApi} readOnly={!may('runs')} openRun={openRun} setOpenRun={setOpenRun} />
         )}
+        {currentTab.key === 'setup' && <Setup coreApi={coreApi} readOnly={!may('setup')} />}
       </div>
     </div>
   );
