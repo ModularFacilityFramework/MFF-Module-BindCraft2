@@ -51,13 +51,3 @@ CREATE TABLE IF NOT EXISTS bindcraft2_runs (
   KEY idx_owner_id (owner_id),
   UNIQUE KEY uniq_owner_run_number (owner_id, run_number)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- The module's Setup page: one row per setting (the folders of the BindCraft2
--- installation). updated_by is the person who saved it, NULL for the value the
--- module saved by itself the first time it started.
-CREATE TABLE IF NOT EXISTS bindcraft2_settings (
-  setting_key VARCHAR(64) NOT NULL PRIMARY KEY,
-  setting_value VARCHAR(1024) NOT NULL,
-  updated_by BIGINT NULL,
-  updated_at DATETIME(3) NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

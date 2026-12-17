@@ -1,14 +1,15 @@
-// This site's own values: the five folders from the module's Setup page
-// (siteSettings.js), the rest from core's configuration (MODULE_BINDCRAFT2_*, see
-// module.manifest.json "config"). Until a folder is saved on the Setup page today's
-// value counts (legacyPaths.js), so an unset key still gives a working module. Everything
+// This site's own values, from core's configuration (MODULE_BINDCRAFT2_*, see
+// module.manifest.json "config"). Every value has the default of the facility's
+// own installation, so an unset key still gives a working module. Everything
 // that ends up in a job script is checked here against a narrow shape and is
 // shell-quoted again where the script is written (scriptBuilder.js).
-const LEGACY_PATHS = require('./legacyPaths');
-
 const DEFAULTS = {
-  ...LEGACY_PATHS, // temporary, see legacyPaths.js: the folders now live on the Setup page
+  INSTALL_DIR: '/home/linuxhomes/software/BindCraft2',
+  WEIGHTS_DIR: '/home/linuxhomes/software/bindcraft2-weights',
+  COMPILE_CACHE_DIR: '/home/linuxhomes/software/bindcraft2-compile-cache',
   ENV_NAME: 'bindcraft2',
+  MAMBA_EXE: '/home/linuxhomes/software/micromamba/micromamba',
+  MAMBA_ROOT_PREFIX: '/home/linuxhomes/software/micromamba',
   WORKERS_PER_GPU: '1',
   PARTITION: 'gpu',
   CPUS_PER_TASK: '8',
@@ -39,7 +40,7 @@ function integer(key, value, min, max) {
   return n;
 }
 
-// raw: coreApi.getModuleConfig() with the saved Setup values over it. Throws ConfigError for a value that cannot go
+// raw: coreApi.getModuleConfig(). Throws ConfigError for a value that cannot go
 // into a job script.
 function resolveConfig(raw) {
   const path = key => checked(key, pick(raw, key), v => ABSOLUTE_PATH.test(v) && !v.includes('..'), 'an absolute path');
@@ -58,4 +59,4 @@ function resolveConfig(raw) {
   };
 }
 
-module.exports = { resolveConfig, ConfigError, DEFAULTS, ABSOLUTE_PATH };
+module.exports = { resolveConfig, ConfigError, DEFAULTS };

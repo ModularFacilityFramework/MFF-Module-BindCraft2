@@ -154,8 +154,8 @@ test('registration is guarded: an older core without registerDailyReport loads, 
   const Module = require('module');
   const orig = Module._load;
   Module._load = function (request, ...rest) {
-    if (request === 'express') return { Router: () => ({ use() {}, get() {}, post() {}, put() {}, delete() {} }) };
-    if (request === 'mariadb') return { createPool: () => ({ getConnection: async () => ({ query: async () => [], release() {} }) }) };
+    if (request === 'express') return { Router: () => ({ use() {}, get() {}, post() {}, delete() {} }) };
+    if (request === 'mariadb') return { createPool: () => ({}) };
     return orig.call(this, request, ...rest);
   };
   try {

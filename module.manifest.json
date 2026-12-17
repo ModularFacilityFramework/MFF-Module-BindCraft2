@@ -1,7 +1,7 @@
 {
   "id": "bindcraft2",
   "label": "BindCraft2",
-  "version": "0.1.11",
+  "version": "0.1.10",
   "tablePrefix": "bindcraft2_",
   "mountPath": "/bindcraft2",
   "accessLevels": true,
@@ -15,10 +15,6 @@
       "key": "runs",
       "label": "Runs",
       "openByDefault": true
-    },
-    {
-      "key": "setup",
-      "label": "Setup"
     }
   ],
   "backendEntry": "backend/index.js",
@@ -28,8 +24,28 @@
   ],
   "config": [
     {
+      "key": "INSTALL_DIR",
+      "description": "Optional: the BindCraft2 installation (an editable install; the clone is the installation). Default /home/linuxhomes/software/BindCraft2."
+    },
+    {
+      "key": "WEIGHTS_DIR",
+      "description": "Optional: the AlphaFold weights folder, exported to jobs as BINDCRAFT_WEIGHTS. Default /home/linuxhomes/software/bindcraft2-weights."
+    },
+    {
+      "key": "COMPILE_CACHE_DIR",
+      "description": "Optional: shared JAX compile cache, writable by every user's account (group-writable, setgid). Jobs use <this folder>/<GPU card name>. Default /home/linuxhomes/software/bindcraft2-compile-cache."
+    },
+    {
       "key": "ENV_NAME",
       "description": "Optional: the micromamba environment BindCraft2 is installed in. Default bindcraft2."
+    },
+    {
+      "key": "MAMBA_EXE",
+      "description": "Optional: absolute path of the micromamba program used by job scripts. Default /home/linuxhomes/software/micromamba/micromamba."
+    },
+    {
+      "key": "MAMBA_ROOT_PREFIX",
+      "description": "Optional: absolute path of the micromamba root folder used by job scripts. Default /home/linuxhomes/software/micromamba."
     },
     {
       "key": "WORKERS_PER_GPU",

@@ -68,15 +68,16 @@ shipped with BindCraft2, and whether designed binders get their MSAs deposited c
 
 ## Site settings
 
-**Setup page** (a tab of the module, for people who hold the module's `setup` page in core's Access page; administrators and developers always): the five folders of the BindCraft2 installation on the server - the installation, the weights, the compile cache, the micromamba program and the micromamba folder. A save applies from the next campaign on, with no restart; campaigns already sent are not changed. Values are kept in the module's own table `bindcraft2_settings`.
-
-Until a folder is saved there, today's value counts, and the first time the module starts with the Setup page it saves today's values itself (the one in core's `.env` as `MODULE_BINDCRAFT2_<KEY>` if there is one, else the value in `backend/services/legacyPaths.js`). That file is temporary: once every installation has done this it is deleted, and an unset folder is then shown as not set.
-
-The other values are optional, set in core's `App_backend/.env` as `MODULE_BINDCRAFT2_<KEY>` (restart the backend):
+All optional; set in core's `App_backend/.env` as `MODULE_BINDCRAFT2_<KEY>` and restart the backend. Defaults are this
+site's installation.
 
 | Key | Default |
 |---|---|
+| `INSTALL_DIR` | `/home/linuxhomes/software/BindCraft2` |
+| `WEIGHTS_DIR` | `/home/linuxhomes/software/bindcraft2-weights` |
+| `COMPILE_CACHE_DIR` | `/home/linuxhomes/software/bindcraft2-compile-cache` |
 | `ENV_NAME` | `bindcraft2` |
+| `MAMBA_EXE`, `MAMBA_ROOT_PREFIX` | `/home/linuxhomes/software/micromamba/micromamba`, `/home/linuxhomes/software/micromamba` |
 | `WORKERS_PER_GPU` | `1` |
 | `PARTITION`, `CPUS_PER_TASK`, `MEMORY`, `TIME_LIMIT` | `gpu`, `8`, `64G`, `24:00:00` |
 

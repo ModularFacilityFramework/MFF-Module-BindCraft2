@@ -9,8 +9,8 @@
 // to Slurm through the Slurm module, as the person who sends it.
 const express = require('express');
 const { pipeline } = require('stream/promises');
-const { ConfigError } = require('../services/config');
-const { createSite } = require('../services/site');
+const { resolveConfig, ConfigError } = require('../services/config');
+const { createCatalog } = require('../services/catalog');
 const { buildCampaign, FieldError } = require('../services/campaignBuilder');
 const { buildSubmitScript, commandLine, SETTINGS_FILE, METADATA_FILE, SUBMIT_FILE } = require('../services/scriptBuilder');
 const slurmClient = require('../services/slurmClient');
@@ -48,9 +48,17 @@ function sendTime(row) {
 
 module.exports = function buildRunsRouter(coreApi) {
   const router = express.Router();
-  // The site's values (the folders come from the Setup page) and the catalog built
-  // from them, read when needed.
-  const site = createSite(coreApi, coreApi.pool);
+  let config = null;
+  let catalog = null;
+  // The site's values are read when first needed (not at load): a value added to
+  // core's .env is seen after the backend restarts, as for every module.
+  const site = () => {
+    if (!config) {
+      config = resolveConfig(coreApi.getModuleConfig());
+      catalog = createCatalog(config);
+    }
+    return { config, catalog };
+  };
   const slurmFor = req => slurmClient.asCaller(coreApi, req.headers.authorization);
 
   async function ownerName(userId) {
@@ -138,7 +146,7 @@ module.exports = function buildRunsRouter(coreApi) {
   // campaign will ask Slurm for.
   router.get('/catalog', coreApi.authenticateToken, coreApi.requirePage(['new', 'runs']), async (req, res) => {
     try {
-      const { config: c, catalog: cat } = await site();
+      const { config: c, catalog: cat } = site();
       let listed;
       try {
         listed = await cat.get();
@@ -156,7 +164,7 @@ module.exports = function buildRunsRouter(coreApi) {
 
   // Builds a campaign for a person: used by the preview and by the real thing.
   async function assemble(req, body, runNumber) {
-    const { config: c, catalog: cat } = await site();
+    const { config: c, catalog: cat } = site();
     const workspace = await coreApi.getUserWorkspacePath(req.user);
     if (!workspace.active) {
       const err = new Error('Workspace storage is not available for this account, so campaigns cannot be made. Ask an administrator to switch it on.');
@@ -380,7 +388,7 @@ module.exports = function buildRunsRouter(coreApi) {
       } catch (err) {
         return res.status(409).json({ error: 'Run folder is gone', message: 'The folder of this run is not there any more, so it cannot be sent again. Start a new campaign.' });
       }
-      const { config: c } = await site();
+      const { config: c } = site();
       // the earlier attempt's logs stay beside the new ones
       if (run.slurm_job_id) {
         await renameJobFile(run.output_dir, 'slurm.out', `slurm.${run.slurm_job_id}.out`);
