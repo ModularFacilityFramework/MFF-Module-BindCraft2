@@ -77,14 +77,6 @@ test('the cache folder is made 700 for the user, and refused when it belongs to 
   }
 });
 
-test('extra environment and arguments for a later addition are quoted', () => {
-  const extra = buildSubmitScript({ jobName: 'bc2-a', config, extraEnvironment: ["MSA_STORE=/x y/it's"], extraArguments: ['--set', 'a=b c'] });
-  assert.match(extra, /^export MSA_STORE='\/x y\/it'\\''s'$/m);
-  assert.match(extra, /^bindcraft design settings\.json --metadata metadata\.json '--set' 'a=b c'$/m);
-  assert.strictEqual(spawnSync('bash', ['-n'], { input: extra }).status, 0);
-  assert.throws(() => buildSubmitScript({ jobName: 'x', config, extraEnvironment: ['lower=1'] }), /Not an environment line/);
-});
-
 test('a site value that could break out of the script is refused', () => {
   for (const bad of [{ INSTALL_DIR: '/a; rm -rf /' }, { WEIGHTS_DIR: 'relative/path' }, { ENV_NAME: "x'y" }, { MEMORY: '64G; id' }, { TIME_LIMIT: 'forever' },
     { WORKERS_PER_GPU: '0' }, { CPUS_PER_TASK: 'many' }, { PARTITION: 'gpu --wrap=id' }, { COMPILE_CACHE_DIR: '/a/../b' }]) {

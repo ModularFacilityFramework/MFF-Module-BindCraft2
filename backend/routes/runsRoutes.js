@@ -175,7 +175,7 @@ module.exports = function buildRunsRouter(coreApi) {
     const name = body && typeof body.campaignName === 'string' ? body.campaignName.trim() : '';
     const runDir = runFolder(workspace.path, runNumber, name || 'campaign');
     const built = buildCampaign(body, listed, { runDir, runLabel: `B${runNumber}-${name}`, username: req.user.username });
-    const script = buildSubmitScript({ jobName: `bc2-${built.summary.name}`, config: c, extraArguments: built.extraArguments });
+    const script = buildSubmitScript({ jobName: `bc2-${built.summary.name}`, config: c });
     return { built, script, runDir };
   }
 
@@ -192,7 +192,7 @@ module.exports = function buildRunsRouter(coreApi) {
         runFolder: runDir,
         settingsJson: jsonForLine(built.settings),
         metadataJson: jsonForLine(built.metadata),
-        command: commandLine(built.extraArguments),
+        command: commandLine(),
         script,
         files: [SUBMIT_FILE, SETTINGS_FILE, METADATA_FILE, ...built.files.map(([name]) => name)]
       });
@@ -220,7 +220,7 @@ module.exports = function buildRunsRouter(coreApi) {
             `INSERT INTO bindcraft2_runs (owner_id, run_number, name, output_dir, status, settings_json, command_line, note,
                modality, target_label, requested_designs, max_trajectories, created_at)
              VALUES (?, ?, ?, ?, 'NOT_SENT', ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [req.user.id, number, built.summary.name, runDir, jsonForLine(built.settings), commandLine(built.extraArguments), built.note || null,
+            [req.user.id, number, built.summary.name, runDir, jsonForLine(built.settings), commandLine(), built.note || null,
               built.summary.modality, built.summary.targetLabel, built.summary.requestedDesigns, built.summary.maxTrajectories, new Date()]
           );
           run = (await conn.query('SELECT * FROM bindcraft2_runs WHERE id = ?', [insert.insertId]))[0];

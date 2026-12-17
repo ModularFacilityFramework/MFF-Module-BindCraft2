@@ -1,7 +1,7 @@
 {
   "id": "bindcraft2",
   "label": "BindCraft2",
-  "version": "0.1.10",
+  "version": "0.1.13",
   "tablePrefix": "bindcraft2_",
   "mountPath": "/bindcraft2",
   "accessLevels": true,

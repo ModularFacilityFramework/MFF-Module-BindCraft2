@@ -52,7 +52,7 @@ backend/services/
   config.js                     # site values (MODULE_BINDCRAFT2_*), with this site's defaults, validated
   catalog.js                    # what the installed BindCraft2 offers
   campaignBuilder.js            # THE one place a campaign is put together: form -> settings, metadata, flags
-  scriptBuilder.js              # the Slurm script, with a hook for extra environment and arguments
+  scriptBuilder.js              # the Slurm script
   runResults.js                 # reads a run folder (ranked table, summary, provenance, log, structures)
   jobFiles.js                   # run folders: made new, read and removed without following links
   slurmClient.js, moduleCall.js # the Slurm module's /external API through coreApi.callModule
@@ -62,7 +62,7 @@ test/                           # node --test (npm test)
 docs/                           # symlink to the shared documentation repo; never edited here
 ```
 
-Left open on purpose (nothing is built for them yet; `campaignBuilder.js` and the script's hook are where they go):
+Left open on purpose (nothing is built for them yet; they would change `campaignBuilder.js` and `scriptBuilder.js`):
 whether campaigns use the central MSA store and genetic databases, whether a site ProteinMPNN replaces the weights
 shipped with BindCraft2, and whether designed binders get their MSAs deposited centrally.
 

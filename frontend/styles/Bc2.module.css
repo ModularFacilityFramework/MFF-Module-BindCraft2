@@ -35,7 +35,6 @@
 }
 .button:disabled { opacity: 0.5; cursor: default; }
 .buttonPlain { background: var(--surface); color: var(--brand); }
-.buttonDanger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
 .linkButton { border: none; background: transparent; color: var(--brand); cursor: pointer; font-size: 13px; padding: 0 4px; }
 .linkButton:hover { text-decoration: underline; }
 

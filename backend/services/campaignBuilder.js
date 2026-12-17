@@ -1,8 +1,6 @@
 // The ONE place a campaign is put together: the form's fields in, the settings
-// file, the command line's flags and the metadata file out. Nothing about what
-// BindCraft2 runs is decided anywhere else (the script builder only wraps these
-// in a Slurm job), so a later addition - the central MSA store, a site
-// ProteinMPNN, depositing MSAs - changes this file and the script's hook only.
+// file and the metadata file out. Nothing about what BindCraft2 runs is decided
+// anywhere else (the script builder only wraps these in a Slurm job).
 //
 // Pure: no disk, no database, no Slurm. Everything a person typed is checked
 // against a narrow shape or against what the installed BindCraft2 lists
@@ -206,15 +204,11 @@ function buildCampaign(form, catalog, context) {
 
   const metadata = { author: String(context.username || ''), run: context.runLabel };
   if (note) metadata.run_note = note;
-  // Where a later addition (MSA store, site ProteinMPNN, MSA deposit) adds its
-  // own flags: they go after the settings file and the metadata on the command line.
-  const extraArguments = [];
 
   return {
     settings,
     metadata,
     files,
-    extraArguments,
     note,
     summary: {
       name,

@@ -29,10 +29,8 @@ case "$CUDA_VISIBLE_DEVICES" in
 esac
 card=$(printf '%s' "$card" | sed -E 's/[^A-Za-z0-9]+/_/g; s/^_+//; s/_+$//')`;
 
-// jobName: "bc2-<name>". config: services/config.js. extraEnvironment: lines
-// "NAME=value" a later addition needs exported. extraArguments: more words for
-// the bindcraft command (campaignBuilder.js's extraArguments).
-function buildSubmitScript({ jobName, config, extraEnvironment = [], extraArguments = [] }) {
+// jobName: "bc2-<name>". config: services/config.js.
+function buildSubmitScript({ jobName, config }) {
   const lines = [
     '#!/bin/bash',
     `#SBATCH --job-name=${jobName}`,
@@ -72,19 +70,13 @@ function buildSubmitScript({ jobName, config, extraEnvironment = [], extraArgume
     'fi',
     ''
   ];
-  for (const line of extraEnvironment) {
-    if (!/^[A-Z_][A-Z0-9_]*=/.test(line)) throw new Error(`Not an environment line: ${line}`);
-    const at = line.indexOf('=');
-    lines.push(`export ${line.slice(0, at)}=${shellQuote(line.slice(at + 1))}`);
-  }
-  const command = ['bindcraft', 'design', SETTINGS_FILE, '--metadata', METADATA_FILE, ...extraArguments.map(shellQuote)].join(' ');
-  lines.push(command, 'status=$?', 'echo "bindcraft2: bindcraft exited with status $status"', 'exit $status', '');
+  lines.push(commandLine(), 'status=$?', 'echo "bindcraft2: bindcraft exited with status $status"', 'exit $status', '');
   return lines.join('\n');
 }
 
 // The command a person sees in the preview.
-function commandLine(extraArguments = []) {
-  return ['bindcraft', 'design', SETTINGS_FILE, '--metadata', METADATA_FILE, ...extraArguments.map(shellQuote)].join(' ');
+function commandLine() {
+  return ['bindcraft', 'design', SETTINGS_FILE, '--metadata', METADATA_FILE].join(' ');
 }
 
 module.exports = { buildSubmitScript, commandLine, SETTINGS_FILE, METADATA_FILE, SUBMIT_FILE };

@@ -90,7 +90,6 @@ test('other settings must be ones BindCraft2 lists, and may not repeat a field a
 });
 
 test('text typed by a person only ever reaches the JSON, never a command', () => {
-  const { settings, extraArguments } = build({ note: "$(touch /tmp/x); `id` ' \" ", otherSettings: [{ key: 'seed_offset', value: '$(rm -rf ~)' }] });
+  const { settings } = build({ note: "$(touch /tmp/x); `id` ' \" ", otherSettings: [{ key: 'seed_offset', value: '$(rm -rf ~)' }] });
   assert.strictEqual(settings.seed_offset, '$(rm -rf ~)');
-  assert.deepStrictEqual(extraArguments, []);
 });
