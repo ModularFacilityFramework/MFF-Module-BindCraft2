@@ -43,6 +43,7 @@ const MAX_FOLDER_READS = 40;
 const GRAPH_DAYS = 14;
 const MAX_ITEMS = 10;
 const MAX_SENTENCE = 300;
+const MAX_NEED_TEXT = 200;
 
 const RUNS_LINK = { label: 'Open the BindCraft2 runs', path: '/dashboard?tab=bindcraft2' };
 
@@ -130,11 +131,11 @@ function summarise(rows, { day, from, to }, names = new Map(), now = new Date(),
 
   const needs = [];
   for (const r of failed.slice(0, MAX_ITEMS)) {
-    needs.push({ text: `${label(r, names)} ended badly: ${failureWords(r)}.`, link: RUNS_LINK });
+    needs.push({ text: shorten(`${label(r, names)} ended badly: ${failureWords(r)}.`, MAX_NEED_TEXT), link: RUNS_LINK });
   }
   for (const r of longWaiting) {
     if (needs.length >= MAX_ITEMS) break;
-    needs.push({ text: `${label(r, names)} has waited ${waitText(now.getTime() - r.submitted.getTime())} for a GPU (sent ${dateTime(r.submitted)}).`, link: RUNS_LINK });
+    needs.push({ text: shorten(`${label(r, names)} has waited ${waitText(now.getTime() - r.submitted.getTime())} for a GPU (sent ${dateTime(r.submitted)}).`, MAX_NEED_TEXT), link: RUNS_LINK });
   }
 
   const anything = slurmFailed || sent.length || ended.length || running.length || waiting.length || unknown.length;

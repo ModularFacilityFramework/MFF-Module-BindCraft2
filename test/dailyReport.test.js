@@ -95,6 +95,8 @@ test('the answer fits core: at most 10 items, 4 figures, 4 links, 300 characters
   assert.equal(out.figures.length, 4);
   assert.ok(out.links.length <= 4);
   assert.ok(out.sentence.length <= 300);
+  for (const need of out.needs) assert.ok(need.text.length <= 200 && need.link.label.length <= 60);
+  for (const f of out.figures) assert.ok(f.label.length <= 30 && f.value.length <= 20);
   for (const need of out.needs) assert.ok(need.link.path.startsWith('/') && !need.link.path.startsWith('//'));
   assert.equal(out.graph.type, 'bars');
   assert.ok(out.graph.series.length <= 3 && out.graph.labels.length <= 31);
