@@ -172,3 +172,158 @@ test('registration is guarded: an older core without registerDailyReport loads, 
     Module._load = orig;
   }
 });
+
+// ---- asking Slurm once while the report is made ----
+
+function fakePool(initial) {
+  const table = initial.map(r => ({ ...r }));
+  const log = { selects: 0, updates: [], released: 0 };
+  return {
+    table, log,
+    getConnection: async () => ({
+      query: async (sql, params) => {
+        if (/^\s*SELECT/i.test(sql)) { log.selects += 1; return table.map(r => ({ ...r })); }
+        const [status, exit_code, failure_reason, accepted_designs, trajectories, status_checked_at, id] = params;
+        log.updates.push({ status, exit_code, failure_reason, accepted_designs, trajectories, status_checked_at, id });
+        Object.assign(table.find(r => r.id === id), { status, exit_code, failure_reason, accepted_designs, trajectories, status_checked_at });
+        return { affectedRows: 1 };
+      },
+      release: () => { log.released += 1; }
+    })
+  };
+}
+const noNames = { listUsers: async () => [] };
+const answer = jobs => async () => jobs;
+const epoch = date => Math.floor(date.getTime() / 1000);
+
+
+test('one question to Slurm with every unfinished job id; the answer is stored; the run is counted by its REAL end time', async () => {
+  // sent on the 15th, ended at 22:10 on the 16th while nobody had the Runs page open
+  const stale = run({ id: 101, status: 'RUNNING', slurm_job_id: 5001, output_dir: '/nonexistent/b1', submitted_at: at(15, 9), status_checked_at: at(15, 10), accepted_designs: null });
+  const failedOne = run({ id: 102, status: 'PENDING', slurm_job_id: 5002, output_dir: '/nonexistent/b2', submitted_at: at(16, 7), status_checked_at: null });
+  const done = run({ id: 103, status: 'COMPLETED', slurm_job_id: 5003, submitted_at: at(10, 9), status_checked_at: at(10, 12) });
+  const pool = fakePool([stale, failedOne, done]);
+  const asked = [];
+  const build = createDailyReport({
+    coreApi: noNames, pool,
+    askStates: async ids => { asked.push(ids); return [
+      { jobId: 5001, state: 'COMPLETED', startedAt: epoch(at(15, 10)), endedAt: epoch(at(16, 22, 10)), reason: null, requeued: false },
+      { jobId: 5002, state: 'OUT_OF_MEMORY', startedAt: null, endedAt: epoch(at(16, 3)), reason: 'OutOfMemory', requeued: false }
+    ]; }
+  });
+  const out = await build({ day, from, to });
+  assert.equal(asked.length, 1);
+  assert.deepEqual(asked[0].sort(), [5001, 5002]); // the finished job is not asked about
+  assert.equal(pool.log.updates.length, 2);
+  const stored = pool.table.find(r => r.id === 101);
+  assert.equal(stored.status, 'COMPLETED');
+  assert.equal(stored.exit_code, null); // Slurm gives no exit code
+  assert.equal(+stored.status_checked_at, +at(16, 22, 10)); // the real end time, not "now"
+  assert.equal(pool.table.find(r => r.id === 102).status, 'OUT_OF_MEMORY');
+  assert.equal(pool.log.released, 2);
+  assert.deepEqual(out.figures.map(f => [f.label, f.value]), [['Finished', '1'], ['Failed', '1'], ['Running', '0'], ['Waiting', '0']]);
+  assert.doesNotMatch(out.sentence, /not looked at lately/);
+  assert.equal(out.needs.length, 1);
+});
+
+test('a run that ended on an earlier day is not counted in this day', async () => {
+  const old = run({ id: 201, status: 'RUNNING', slurm_job_id: 6001, output_dir: '/nonexistent/x', submitted_at: at(10, 9), status_checked_at: at(10, 10) });
+  const pool = fakePool([old]);
+  const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool, askStates: answer([{ jobId: 6001, state: 'FAILED', endedAt: epoch(at(12, 9)), requeued: false }]) })({ day, from, to });
+  assert.equal(out, null);
+  assert.equal(pool.table[0].status, 'FAILED');
+});
+
+test('a job still queued stays waiting and its record is fresh again, so it is not "not looked at"', async () => {
+  const waiting = run({ id: 301, status: 'PENDING', slurm_job_id: 7001, submitted_at: at(14, 9), status_checked_at: at(14, 9, 5) });
+  const pool = fakePool([waiting]);
+  const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool, askStates: answer([{ jobId: 7001, state: 'PENDING', endedAt: null, requeued: false }]) })({ day, from, to });
+  assert.equal(out.figures[3].value, '1');
+  assert.equal(out.needs.length, 1);
+  assert.match(out.needs[0].text, /has waited .* for a GPU/);
+  assert.doesNotMatch(out.sentence, /not looked at lately/);
+});
+
+test('with no answer from Slurm (none, a throw, or too slow) the table is used and the "not looked at lately" line stays', async () => {
+  const mk = () => fakePool([run({ id: 401, status: 'PENDING', slurm_job_id: 8001, submitted_at: at(10, 9), status_checked_at: null })]);
+  const hang = () => new Promise(() => {});
+  for (const askStates of [async () => null, async () => { throw new Error('down'); }, hang, async () => [], async () => ({ nonsense: true })]) {
+    const pool = mk();
+    const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool, askStates, waitMs: 30 })({ day, from, to });
+    assert.match(out.sentence, /1 run was not looked at lately/);
+    assert.equal(out.figures[3].value, '0');
+    assert.equal(pool.log.updates.length, 0, 'nothing stored without an answer');
+  }
+});
+
+test('the default is no answer until core hands over a way to ask Slurm', async () => {
+  const pool = fakePool([run({ id: 501, status: 'PENDING', slurm_job_id: 9001, submitted_at: at(10, 9), status_checked_at: null })]);
+  const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool })({ day, from, to });
+  assert.match(out.sentence, /not looked at lately/);
+  assert.equal(pool.log.updates.length, 0);
+});
+
+test('nothing unfinished means Slurm is not asked at all', async () => {
+  const pool = fakePool([run({ id: 601, status: 'COMPLETED', accepted_designs: 2 })]);
+  let asked = 0;
+  const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool, askStates: async () => { asked += 1; return null; } })({ day, from, to });
+  assert.equal(asked, 0);
+  assert.match(out.sentence, /1 campaign finished/);
+});
+
+test('state words from Slurm are read as the first word, in capitals; epoch seconds become dates; odd entries are dropped', () => {
+  const { normaliseStates } = require('../backend/services/slurmStates');
+  const map = normaliseStates([
+    { jobId: 1, state: 'cancelled by 1234', endedAt: 1765879200, requeued: false },
+    { jobId: 'x', state: 'RUNNING' }, { jobId: 2 }, { jobId: 3, state: 'RUNNING', endedAt: null, requeued: true }
+  ]);
+  assert.equal(map.get(1).state, 'CANCELLED');
+  assert.equal(+map.get(1).endTime, 1765879200 * 1000);
+  assert.equal(map.size, 2);
+  assert.equal(map.get(3).endTime, null);
+  assert.equal(map.get(3).requeued, true);
+  assert.equal(normaliseStates(null).size, 0);
+});
+
+test('core hands build its jobStates function; it is asked with the job numbers and null or absent means no answer', async () => {
+  const seen = [];
+  const jobStates = async ids => { seen.push(ids); return [{ jobId: 9101, state: 'RUNNING', startedAt: epoch(at(16, 1)), endedAt: null, reason: null, requeued: false }]; };
+  const row = () => run({ id: 701, status: 'PENDING', slurm_job_id: 9101, submitted_at: at(16, 0, 30), status_checked_at: null });
+  const pool = fakePool([row()]);
+  const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool })({ day, from, to, jobStates });
+  assert.deepEqual(seen, [[9101]]);
+  assert.equal(pool.table[0].status, 'RUNNING');
+  assert.equal(out.figures[2].value, '1');
+  for (const missing of [null, undefined]) {
+    const p = fakePool([row()]);
+    const o = await createDailyReport({ clock: () => to, coreApi: noNames, pool: p })({ day, from, to, jobStates: missing });
+    assert.match(o.sentence, /not looked at lately/);
+    assert.doesNotMatch(o.sentence, /could not be read/);
+  }
+});
+
+test('when Slurm cannot be read the report says so and does not count zero', async () => {
+  const pool = fakePool([run({ id: 801, status: 'RUNNING', slurm_job_id: 9201, submitted_at: at(16, 2), status_checked_at: at(16, 23, 50) })]);
+  const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool, askStates: async () => { throw new Error('squeue down'); } })({ day, from, to });
+  assert.match(out.sentence, /Slurm could not be read just now/);
+  assert.equal(out.figures[2].value, '1'); // the recorded state still stands, with the warning
+  assert.equal(pool.log.updates.length, 0);
+  // and an empty day with Slurm unreadable is still said, not silently dropped
+  const quiet = await createDailyReport({ clock: () => to, coreApi: noNames, pool: fakePool([run({ id: 802, status: 'PENDING', slurm_job_id: 9202, submitted_at: at(10, 9), status_checked_at: null })]), askStates: async () => { throw new Error('x'); } })({ day, from, to });
+  assert.match(quiet.sentence, /Slurm could not be read just now/);
+});
+
+test('a requeued or preempted job is waiting again, never ended or failed', async () => {
+  const preempted = run({ id: 901, status: 'RUNNING', slurm_job_id: 9301, submitted_at: at(14, 9), status_checked_at: at(15, 9) });
+  const again = run({ id: 902, status: 'RUNNING', slurm_job_id: 9302, submitted_at: at(14, 9), status_checked_at: at(15, 9) });
+  const pool = fakePool([preempted, again]);
+  const out = await createDailyReport({ clock: () => to, coreApi: noNames, pool, askStates: answer([
+    { jobId: 9301, state: 'PREEMPTED', endedAt: epoch(at(16, 5)), requeued: true },
+    { jobId: 9302, state: 'PENDING', endedAt: null, requeued: true }
+  ]) })({ day, from, to });
+  assert.deepEqual(pool.table.map(r => r.status), ['REQUEUED', 'REQUEUED']);
+  assert.equal(out.figures[1].value, '0');
+  assert.equal(out.figures[0].value, '0');
+  assert.equal(out.figures[3].value, '2');
+  assert.equal(out.needs.length, 0); // not "waited long": the wait started at the requeue
+});

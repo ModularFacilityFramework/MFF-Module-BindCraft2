@@ -83,7 +83,11 @@ site's installation.
 
 ## Daily report
 
-With core 0.1.379 or later the module adds its part to the daily report (area `prediction`): one sentence (campaigns finished, failed, running, waiting), four figures, the failed campaigns and the ones waiting very long for a GPU (12 hours or more) as items with a link, and a graph of campaigns sent per day. It reads only the module's own `bindcraft2_runs` table: no call to Slurm. A run's state is stored when somebody looks at it, so a run that ended while nobody looked is counted when its end is next recorded, and a run whose stored state is older than 6 hours is reported as "not looked at lately" instead of guessed at. Requeued and preempted jobs and the person's own cancellations are not failures. An older core without `registerDailyReport` loads the module as before. Code: `backend/services/dailyReport.js`.
+With core 0.1.379 or later the module adds its part to the daily report (area `prediction`): one sentence (campaigns finished, failed, running, waiting), four figures, the failed campaigns and the ones waiting very long for a GPU (12 hours or more) as items with a link, and a graph of campaigns sent per day. Code: `backend/services/dailyReport.js`, `backend/services/slurmStates.js`.
+
+When the report is made it first asks Slurm once, read-only, for the state and end time of every campaign not yet finished. Core hands the report's `build` function a `jobStates` function for this (needs the core version with `registerJobStates` and the Slurm module 0.1.89 or later; it is null or absent otherwise). The answer is stored in `bindcraft2_runs` (the end time in `status_checked_at`), and finished and failed campaigns are counted by their real end time, so the report is right when nobody opened the Runs page. A job Slurm says was requeued or preempted is waiting again, never failed, and never "waited long". The person's own cancellations are not failures either.
+
+If Slurm cannot be read, the report says so and does not count zero. If there is no way to ask (older core, Slurm not installed), the table is used as it is: a state recorded more than 6 hours ago is reported as "not looked at lately" instead of guessed at. A campaign that could not be sent to Slurm is not counted. An older core without `registerDailyReport` loads the module as before.
 
 ## Tests
 
