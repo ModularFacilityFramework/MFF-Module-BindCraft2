@@ -18,7 +18,13 @@ function run(over) {
   };
 }
 const names = new Map([[1, 'Ann Lee (ann)']]);
-const go = rows => summarise(rows, { day, from, to }, names, to);
+// What core's coreApi.dates gives, for the two functions the report uses.
+const two = v => String(v).padStart(2, '0');
+const dates = {
+  toIsoDate: d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`,
+  formatDateTime: d => `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`
+};
+const go = rows => summarise(rows, { day, from, to }, names, to, { dates });
 
 test('nothing recorded gives null, so core says nothing', () => {
   assert.equal(go([]), null);
@@ -136,7 +142,7 @@ test('build reads the database once and works without names', async () => {
       release: () => { released += 1; }
     })
   };
-  const build = createDailyReport({ coreApi: { listUsers: async () => { throw new Error('down'); } }, pool });
+  const build = createDailyReport({ coreApi: { dates, listUsers: async () => { throw new Error('down'); } }, pool });
   const out = await build({ day, from, to });
   assert.equal(queries.length, 1);
   assert.equal(released, 1);
@@ -146,7 +152,7 @@ test('build reads the database once and works without names', async () => {
 
 test('build says nothing when the table has nothing for the day', async () => {
   const pool = { getConnection: async () => ({ query: async () => [], release: () => {} }) };
-  const out = await createDailyReport({ coreApi: { listUsers: async () => [] }, pool })({ day, from, to });
+  const out = await createDailyReport({ coreApi: { dates, listUsers: async () => [] }, pool })({ day, from, to });
   assert.equal(out, null);
 });
 
@@ -194,7 +200,7 @@ function fakePool(initial) {
     })
   };
 }
-const noNames = { listUsers: async () => [] };
+const noNames = { dates, listUsers: async () => [] };
 const answer = jobs => async () => jobs;
 const epoch = date => Math.floor(date.getTime() / 1000);
 

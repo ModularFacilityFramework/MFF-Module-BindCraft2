@@ -2,9 +2,6 @@
 // Resubmit / Cancel / Delete. Opening one shows RunDetail. The list, search, filter, sort and the
 // open run are remembered per user.
 import React, { useCallback, useEffect, useState } from 'react';
-import { usePageState } from '../usePageState';
-import { formatDateTime, sortableDate } from '../dates';
-import { Help } from '../help';
 import { StatusBadge, ProgressBar, errorText } from './common';
 import { isEnded, isWithSlurm, progressPercent, progressText, runLabel } from '../runText';
 import RunDetail from './RunDetail';
@@ -24,8 +21,8 @@ function matches(run, filter, search) {
 
 function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
   const api = coreApi.api;
-  const [filter, setFilter] = usePageState(coreApi, 'runs.filter', 'all', v => FILTERS.includes(v));
-  const [search, setSearch] = usePageState(coreApi, 'runs.search', '', v => typeof v === 'string');
+  const [filter, setFilter] = coreApi.usePageState('bindcraft2.runs.filter', 'all', v => FILTERS.includes(v));
+  const [search, setSearch] = coreApi.usePageState('bindcraft2.runs.search', '', v => typeof v === 'string');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -52,7 +49,7 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
     progress: { value: r => (r.requested_designs ? (r.accepted_designs || 0) / r.requested_designs : null), type: 'number' },
     modality: r => r.modality,
     target: r => r.target_label,
-    sent: { value: r => sortableDate(r.submitted_at || r.created_at), type: 'date' }
+    sent: { value: r => r.submitted_at || r.created_at, type: 'date' }
   }, { rememberAs: 'bindcraft2.runs', defaultSort: { column: 'sent', direction: 'desc' } });
 
   async function act(run, what) {
@@ -89,7 +86,7 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
         </select>
         <span className={styles.grow} />
         <button type="button" className={`${styles.button} ${styles.buttonPlain}`} onClick={load}>Refresh</button>
-        <Help coreApi={coreApi} page="runs" label="About the Runs page" />
+        <coreApi.ui.HelpIcon module="bindcraft2" page="runs" label="About the Runs page" />
       </div>
       {error && <div className={styles.error}>{error}</div>}
       {!data && !error && <div className={styles.muted}>Loading…</div>}
@@ -118,7 +115,7 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
                   </td>
                   <td>{run.modality}</td>
                   <td>{run.target_label}</td>
-                  <td>{formatDateTime(coreApi, run.submitted_at || run.created_at) || ''}</td>
+                  <td>{coreApi.dates.formatDateTime(run.submitted_at || run.created_at, '')}</td>
                   <td>
                     {!readOnly && isWithSlurm(run.status) && (
                       <button type="button" className={styles.linkButton} disabled={busyId === run.id} onClick={() => act(run, 'cancel')}>Cancel</button>

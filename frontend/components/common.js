@@ -1,7 +1,6 @@
 // Small pieces shared by the pages.
 import React from 'react';
 import styles from '../styles/Bc2.module.css';
-import { usePageState } from '../usePageState';
 import { isBad, isEnded, statusWords } from '../runText';
 
 export function errorText(err) {
@@ -11,7 +10,7 @@ export function errorText(err) {
 
 // A section that opens and closes; open or closed is remembered per user.
 export function Section({ coreApi, name, title, defaultOpen = true, help, children }) {
-  const [open, setOpen] = usePageState(coreApi, `open.${name}`, defaultOpen, v => typeof v === 'boolean');
+  const [open, setOpen] = coreApi.usePageState(`bindcraft2.open.${name}`, defaultOpen, v => typeof v === 'boolean');
   return (
     <div className={styles.section}>
       <button type="button" className={styles.sectionHead} onClick={() => setOpen(!open)} aria-expanded={open}>

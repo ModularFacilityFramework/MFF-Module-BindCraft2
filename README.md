@@ -57,7 +57,7 @@ backend/services/
   jobFiles.js                   # run folders: made new, read and removed without following links
   slurmClient.js, moduleCall.js # the Slurm module's /external API through coreApi.callModule
 backend/db/schema.sql           # bindcraft2_runs (single source of truth, no migrations)
-frontend/                       # index.js, components/ (Tab, NewCampaign, Runs, RunDetail), runText.js, dates.js
+frontend/                       # index.js, components/ (Tab, NewCampaign, Runs, RunDetail), runText.js
 test/                           # node --test (npm test)
 docs/                           # symlink to the shared documentation repo; never edited here
 ```

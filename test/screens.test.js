@@ -18,15 +18,15 @@ test('no browser popup and nothing opens in a new tab or window', () => {
 });
 
 test('every date shown is day month year, through core\'s formatter', () => {
-  for (const file of sources.filter(name => !name.endsWith('dates.js'))) {
+  for (const file of sources) {
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /toLocale(Date|Time)?String|toISOString|Intl\.DateTimeFormat|type="date"|datetime-local/, file);
   }
-  assert.match(read('components/Runs.js'), /formatDateTime\(coreApi, run\.submitted_at \|\| run\.created_at\)/);
-  assert.match(read('components/RunDetail.js'), /formatDateTime\(coreApi, run\.created_at\)/);
+  assert.match(read('components/Runs.js'), /coreApi\.dates\.formatDateTime\(run\.submitted_at \|\| run\.created_at/);
+  assert.match(read('components/RunDetail.js'), /coreApi\.dates\.formatDateTime\(run\.created_at/);
 });
 
 test('the date column of the runs table is sorted by the real moment, not the text', () => {
-  assert.match(read('components/Runs.js'), /sent: \{ value: r => sortableDate\(r\.submitted_at \|\| r\.created_at\), type: 'date' \}/);
+  assert.match(read('components/Runs.js'), /sent: \{ value: r => r\.submitted_at \|\| r\.created_at, type: 'date' \}/);
 });
 
 test('every table has sort buttons on its columns and remembers the sort per user', () => {
@@ -41,11 +41,11 @@ test('every table has sort buttons on its columns and remembers the sort per use
 });
 
 test('every page keeps its state per user', () => {
-  assert.match(read('components/BindCraft2Tab.js'), /usePageState\(coreApi, 'tab'/);
-  assert.match(read('components/BindCraft2Tab.js'), /usePageState\(coreApi, 'runs\.open'/);
-  assert.match(read('components/NewCampaign.js'), /usePageState\(coreApi, 'new\.draft'/);
-  for (const key of ['runs.filter', 'runs.search']) assert.match(read('components/Runs.js'), new RegExp(`usePageState\\(coreApi, '${key.replace('.', '\\.')}'`));
-  for (const key of ['detail.stream', 'detail.design', 'detail.columns']) assert.match(read('components/RunDetail.js'), new RegExp(`usePageState\\(coreApi, '${key.replace('.', '\\.')}'`));
+  assert.match(read('components/BindCraft2Tab.js'), /coreApi\.usePageState\('bindcraft2\.tab'/);
+  assert.match(read('components/BindCraft2Tab.js'), /coreApi\.usePageState\('bindcraft2\.runs\.open'/);
+  assert.match(read('components/NewCampaign.js'), /coreApi\.usePageState\('bindcraft2\.new\.draft'/);
+  for (const key of ['runs.filter', 'runs.search']) assert.match(read('components/Runs.js'), new RegExp(`coreApi\\.usePageState\\('bindcraft2\\.${key.replace('.', '\\.')}'`));
+  for (const key of ['detail.stream', 'detail.design', 'detail.columns']) assert.match(read('components/RunDetail.js'), new RegExp(`coreApi\\.usePageState\\('bindcraft2\\.${key.replace('.', '\\.')}'`));
 });
 
 test('no page or route pools every user\'s runs into one list', () => {

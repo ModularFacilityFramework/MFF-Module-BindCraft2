@@ -18,8 +18,6 @@ const results = require('../services/runResults');
 const { createJobFolder, writeJobFiles, renameJobFile, removeJobFolder, realJobDir } = require('../services/jobFiles');
 const { TERMINAL_STATES, NOT_SENT, inFlight } = require('../services/jobStates');
 
-const STAFF_ROLES = ['administrator', 'developer'];
-const isStaff = user => Array.isArray(user && user.roles) && user.roles.some(role => STAFF_ROLES.includes(role));
 // A state is read from Slurm again only when the stored one is older than this.
 const STATUS_FRESH_MS = 5000;
 const NO_FILE = ['ENOENT', 'ENOTDIR', 'ENOTFILE', 'EOUTSIDE'];
@@ -72,7 +70,7 @@ module.exports = function buildRunsRouter(coreApi) {
   async function actableRun(conn, req) {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) return null;
-    const rows = isStaff(req.user)
+    const rows = coreApi.isAdministrator(req.user)
       ? await conn.query('SELECT * FROM bindcraft2_runs WHERE id = ?', [id])
       : await conn.query('SELECT * FROM bindcraft2_runs WHERE id = ? AND owner_id = ?', [id, req.user.id]);
     return rows[0] || null;

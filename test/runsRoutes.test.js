@@ -89,6 +89,7 @@ esac
       return req.user ? next() : res.status(401).json({ error: 'no' });
     },
     requirePage: () => (req, res, next) => next(),
+    isAdministrator: user => user.roles.some(role => ['administrator', 'developer'].includes(role)),
     getUserWorkspacePath: async user => ({ active: true, path: path.join(dir, 'ws', String(user.id)), reason: null }),
     listUsers: async () => Object.values(USERS),
     callModule: async (token, moduleId, method, p, opts) => {

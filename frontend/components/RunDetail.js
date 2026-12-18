@@ -3,10 +3,6 @@
 // campaign statistics, what ran (version, checkpoints) and the log. The open
 // sections, shown columns, chosen design and log stream are remembered per user.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePageState } from '../usePageState';
-import { formatDateTime } from '../dates';
-import { Help } from '../help';
-import LogViewer from './LogViewer';
 import { Section, StatusBadge, ProgressBar, errorText, saveFile } from './common';
 import {
   chainsOf, columnType, defaultColumns, fastaFor, isWithSlurm, progressPercent, progressText, runLabel, showCell, statusWords, structuresFor
@@ -24,9 +20,9 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
-  const [stream, setStream] = usePageState(coreApi, 'detail.stream', 'out', v => v === 'out' || v === 'err');
-  const [design, setDesign] = usePageState(coreApi, 'detail.design', null, v => v === null || typeof v === 'string');
-  const [chosen, setChosen] = usePageState(coreApi, 'detail.columns', null, v => v === null || Array.isArray(v));
+  const [stream, setStream] = coreApi.usePageState('bindcraft2.detail.stream', 'out', v => v === 'out' || v === 'err');
+  const [design, setDesign] = coreApi.usePageState('bindcraft2.detail.design', null, v => v === null || typeof v === 'string');
+  const [chosen, setChosen] = coreApi.usePageState('bindcraft2.detail.columns', null, v => v === null || Array.isArray(v));
 
   const load = useCallback(async () => {
     try {
@@ -128,7 +124,7 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
         <span className={styles.grow} />
         {!readOnly && live && <button type="button" className={`${styles.button} ${styles.buttonPlain}`} disabled={busy} onClick={() => act('cancel')}>Cancel</button>}
         {!readOnly && !live && <button type="button" className={`${styles.button} ${styles.buttonPlain}`} disabled={busy} onClick={() => act('resubmit')}>Resubmit</button>}
-        <Help coreApi={coreApi} page="run-detail" label="About this page" />
+        <coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" label="About this page" />
       </div>
       {error && <div className={styles.error}>{error}</div>}
       {run.failure_reason && <div className={styles.error}>{run.failure_reason}</div>}
@@ -139,8 +135,8 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
           {run.owner_name && <><dt>Owner</dt><dd>{run.owner_name}</dd></>}
           <dt>Modality</dt><dd>{run.modality}</dd>
           <dt>Target</dt><dd>{run.target_label}</dd>
-          <dt>Made</dt><dd>{formatDateTime(coreApi, run.created_at) || ''}</dd>
-          <dt>Sent to Slurm</dt><dd>{formatDateTime(coreApi, run.submitted_at) || 'not sent'}</dd>
+          <dt>Made</dt><dd>{coreApi.dates.formatDateTime(run.created_at, '')}</dd>
+          <dt>Sent to Slurm</dt><dd>{coreApi.dates.formatDateTime(run.submitted_at, 'not sent')}</dd>
           <dt>Progress</dt><dd><ProgressBar percent={progressPercent(run)} />{progressText(run) || 'nothing written yet'}</dd>
           {run.note && <><dt>Note</dt><dd>{run.note}</dd></>}
           <dt>Run folder</dt><dd className={styles.mono}>{run.output_dir}</dd>
@@ -163,7 +159,7 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
         )}
       </Section>
 
-      <Section coreApi={coreApi} name="detail.designs" title={`Ranked designs (${designs.rows.length})`} help={<Help coreApi={coreApi} page="run-detail" anchor="designs" label="About the ranked designs" />}>
+      <Section coreApi={coreApi} name="detail.designs" title={`Ranked designs (${designs.rows.length})`} help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="designs" label="About the ranked designs" />}>
         {!designs.rows.length && <div className={styles.muted}>No design has been accepted yet.</div>}
         {designs.rows.length > 0 && (
           <>
@@ -233,7 +229,7 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
         )}
       </Section>
 
-      <Section coreApi={coreApi} name="detail.summary" title="Campaign statistics" defaultOpen={false} help={<Help coreApi={coreApi} page="run-detail" anchor="statistics" label="About the statistics" />}>
+      <Section coreApi={coreApi} name="detail.summary" title="Campaign statistics" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="statistics" label="About the statistics" />}>
         {!summary.rows.length && <div className={styles.muted}>BindCraft2 has not written its summary yet.</div>}
         {summary.rows.length > 0 && (
           <div className={styles.tableWrap}>
@@ -249,7 +245,7 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
         )}
       </Section>
 
-      <Section coreApi={coreApi} name="detail.provenance" title="What ran" defaultOpen={false} help={<Help coreApi={coreApi} page="run-detail" anchor="provenance" label="About what ran" />}>
+      <Section coreApi={coreApi} name="detail.provenance" title="What ran" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="provenance" label="About what ran" />}>
         {!provenance.length && <div className={styles.muted}>BindCraft2 has not written its record yet.</div>}
         {provenance.map(p => (
           <div key={p.file}>
@@ -266,14 +262,14 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
         <SettingsFile coreApi={coreApi} runId={runId} />
       </Section>
 
-      <Section coreApi={coreApi} name="detail.log" title="Log" help={<Help coreApi={coreApi} page="run-detail" anchor="log" label="About the log" />}>
+      <Section coreApi={coreApi} name="detail.log" title="Log" help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="log" label="About the log" />}>
         <div className={styles.toolbar}>
           <label><input type="radio" name="bc2-stream" checked={stream === 'out'} onChange={() => setStream('out')} /> Output</label>
           <label><input type="radio" name="bc2-stream" checked={stream === 'err'} onChange={() => setStream('err')} /> Errors</label>
           <button type="button" className={styles.linkButton} onClick={loadLog}>Refresh</button>
         </div>
         {log && !log.exists && <div className={styles.muted}>Nothing has been written to this log yet.</div>}
-        {log && log.exists && <LogViewer text={log.text} />}
+        {log && log.exists && <coreApi.ui.LogViewer text={log.text} maxLines={5000} />}
         {log && log.truncated && <div className={styles.muted}>Only the end of the log is shown.</div>}
       </Section>
     </div>

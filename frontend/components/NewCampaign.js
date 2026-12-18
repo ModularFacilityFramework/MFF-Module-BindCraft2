@@ -3,12 +3,10 @@
 // profiles, settings names - read by the server at run time, never written
 // here), shown as the settings file it will run before it is sent to Slurm.
 //
-// The form is kept as a draft per user (usePageState): leaving the page,
+// The form is kept as a draft per user (coreApi.usePageState): leaving the page,
 // reloading or logging out does not lose it. Only the chosen structure file's
 // contents are not kept (too big for page state): choose it again after a reload.
 import React, { useEffect, useRef, useState } from 'react';
-import { usePageState } from '../usePageState';
-import { Help, Tip } from '../help';
 import { Section, errorText } from './common';
 import { formFromExample } from '../runText';
 import styles from '../styles/Bc2.module.css';
@@ -41,7 +39,7 @@ function toggled(list, name) {
 
 function NewCampaign({ coreApi, readOnly, onCreated }) {
   const api = coreApi.api;
-  const [draft, setDraft] = usePageState(coreApi, 'new.draft', EMPTY, validDraft);
+  const [draft, setDraft] = coreApi.usePageState('bindcraft2.new.draft', EMPTY, validDraft);
   const [catalog, setCatalog] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [structure, setStructure] = useState(null);
@@ -149,10 +147,10 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         {exampleNotes.map(n => <div key={n} className={styles.notice}>{n}</div>)}
       </Section>
 
-      <Section coreApi={coreApi} name="new.campaign" title="Campaign" help={<Help coreApi={coreApi} page="new" anchor="campaign" label="About the campaign name" />}>
+      <Section coreApi={coreApi} name="new.campaign" title="Campaign" help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="campaign" label="About the campaign name" />}>
         <div className={styles.row}>
           <div className={styles.field}>
-            <label htmlFor="bc2-name">Campaign name <Tip coreApi={coreApi} tab="new" tipKey="campaign-name" /></label>
+            <label htmlFor="bc2-name">Campaign name <coreApi.ui.HelpTip module="bindcraft2" tab="new" tipKey="campaign-name" /></label>
             <input id="bc2-name" className={styles.input} value={draft.campaignName} disabled={locked} maxLength={48}
               onChange={e => set({ campaignName: e.target.value })} placeholder="e.g. pdl1-nanobody" />
           </div>
@@ -174,7 +172,7 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         </div>
       </Section>
 
-      <Section coreApi={coreApi} name="new.modality" title="Modality" help={<Help coreApi={coreApi} page="new" anchor="modality" label="About modalities" />}>
+      <Section coreApi={coreApi} name="new.modality" title="Modality" help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="modality" label="About modalities" />}>
         <div className={styles.choices}>
           {catalog.modalities.map(m => (
             <label key={m.name} className={styles.choice}>
@@ -186,7 +184,7 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         </div>
       </Section>
 
-      <Section coreApi={coreApi} name="new.target" title="Target" help={<Help coreApi={coreApi} page="new" anchor="target" label="About the target" />}>
+      <Section coreApi={coreApi} name="new.target" title="Target" help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="target" label="About the target" />}>
         <div className={styles.row}>
           <label><input type="radio" name="bc2-targetmode" checked={draft.targetMode === 'shipped'} disabled={locked} onChange={() => set({ targetMode: 'shipped' })} /> A target shipped with BindCraft2</label>
           <label><input type="radio" name="bc2-targetmode" checked={draft.targetMode === 'upload'} disabled={locked} onChange={() => set({ targetMode: 'upload' })} /> My own structure (PDB or mmCIF)</label>
@@ -231,7 +229,7 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         )}
       </Section>
 
-      <Section coreApi={coreApi} name="new.properties" title="Design properties" defaultOpen={false} help={<Help coreApi={coreApi} page="new" anchor="properties" label="About design properties" />}>
+      <Section coreApi={coreApi} name="new.properties" title="Design properties" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="properties" label="About design properties" />}>
         <div className={styles.choices}>
           {catalog.properties.map(p => (
             <label key={p.name} className={styles.choice}>
@@ -252,7 +250,7 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         )}
       </Section>
 
-      <Section coreApi={coreApi} name="new.limits" title="Binder lengths and acceptance thresholds" defaultOpen={false} help={<Help coreApi={coreApi} page="new" anchor="thresholds" label="About thresholds" />}>
+      <Section coreApi={coreApi} name="new.limits" title="Binder lengths and acceptance thresholds" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="thresholds" label="About thresholds" />}>
         <div className={styles.row}>
           <div className={styles.field}>
             <label htmlFor="bc2-lmin">Shortest binder (residues)</label>
@@ -278,7 +276,7 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         </div>
       </Section>
 
-      <Section coreApi={coreApi} name="new.filters" title="Per-metric filters (optional)" defaultOpen={false} help={<Help coreApi={coreApi} page="new" anchor="filters" label="About filters" />}>
+      <Section coreApi={coreApi} name="new.filters" title="Per-metric filters (optional)" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="filters" label="About filters" />}>
         {draft.filters.map((f, i) => (
           <div key={i} className={styles.row}>
             <input className={styles.input} aria-label="Metric name" placeholder="Metric, e.g. i_pTM" value={f.metric} disabled={locked}
@@ -297,7 +295,7 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
           onClick={() => set({ filters: [...draft.filters, { metric: '', threshold: '', higher: true }] })}>Add a filter</button></div>
       </Section>
 
-      <Section coreApi={coreApi} name="new.other" title="Other settings (advanced)" defaultOpen={false} help={<Help coreApi={coreApi} page="new" anchor="other-settings" label="About other settings" />}>
+      <Section coreApi={coreApi} name="new.other" title="Other settings (advanced)" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="other-settings" label="About other settings" />}>
         <datalist id="bc2-settings">{catalog.knownSettings.map(s => <option key={s} value={s} />)}</datalist>
         {draft.otherSettings.map((s, i) => (
           <div key={i} className={styles.row}>

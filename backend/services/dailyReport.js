@@ -47,13 +47,6 @@ const MAX_NEED_TEXT = 200;
 
 const RUNS_LINK = { label: 'Open the BindCraft2 runs', path: '/dashboard?tab=bindcraft2' };
 
-const pad = n => String(n).padStart(2, '0');
-// 'YYYY-MM-DD' of a Date in server time (the label core shows as dd/MM).
-const dayKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-// dd/MM/yyyy HH:mm, the only way a date is written in text here.
-function dateTime(date) {
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 const toDate = value => (value ? new Date(value) : null);
 const within = (value, from, to) => value && value >= from && value < to;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -83,7 +76,7 @@ function failureWords(run) {
 
 // rows: the runs table rows to look at (see loadRows). names: Map owner_id -> name.
 // Pure: no database, no clock except `now`, so it can be tested on its own.
-function summarise(rows, { day, from, to }, names = new Map(), now = new Date(), { slurmFailed = false } = {}) {
+function summarise(rows, { day, from, to }, names = new Map(), now = new Date(), { slurmFailed = false, dates } = {}) {
   const runs = rows.map(row => ({
     ...row,
     created: toDate(row.created_at),
@@ -117,13 +110,13 @@ function summarise(rows, { day, from, to }, names = new Map(), now = new Date(),
   const labels = [];
   const perDay = new Map();
   for (let i = GRAPH_DAYS - 1; i >= 0; i -= 1) {
-    const key = dayKey(new Date(from.getTime() - i * DAY_MS));
+    const key = dates.toIsoDate(new Date(from.getTime() - i * DAY_MS));
     labels.push(key);
     perDay.set(key, { sent: 0, failed: 0 });
   }
   for (const r of runs) {
     if (!r.submitted) continue;
-    const slot = perDay.get(dayKey(r.submitted));
+    const slot = perDay.get(dates.toIsoDate(r.submitted));
     if (!slot) continue;
     slot.sent += 1;
     if (FAILED_STATES.includes(r.status)) slot.failed += 1;
@@ -135,7 +128,7 @@ function summarise(rows, { day, from, to }, names = new Map(), now = new Date(),
   }
   for (const r of longWaiting) {
     if (needs.length >= MAX_ITEMS) break;
-    needs.push({ text: shorten(`${label(r, names)} has waited ${waitText(now.getTime() - r.submitted.getTime())} for a GPU (sent ${dateTime(r.submitted)}).`, MAX_NEED_TEXT), link: RUNS_LINK });
+    needs.push({ text: shorten(`${label(r, names)} has waited ${waitText(now.getTime() - r.submitted.getTime())} for a GPU (sent ${dates.formatDateTime(r.submitted)}).`, MAX_NEED_TEXT), link: RUNS_LINK });
   }
 
   const anything = slurmFailed || sent.length || ended.length || running.length || waiting.length || unknown.length;
@@ -289,8 +282,8 @@ function createDailyReport({ coreApi, pool, askStates, waitMs, clock = () => new
       // the table could not be written: the report says what the table holds
     }
     const names = rows.length ? await userNames(coreApi) : new Map();
-    return summarise(rows, { day, from, to }, names, now, { slurmFailed });
+    return summarise(rows, { day, from, to }, names, now, { slurmFailed, dates: coreApi.dates });
   };
 }
 
-module.exports = { createDailyReport, summarise, loadRows, refreshFromSlurm, FAILED_STATES, RUNNING_STATES, LONG_WAIT_MS, RECORD_FRESH_MS, dateTime };
+module.exports = { createDailyReport, summarise, loadRows, refreshFromSlurm, FAILED_STATES, RUNNING_STATES, LONG_WAIT_MS, RECORD_FRESH_MS };

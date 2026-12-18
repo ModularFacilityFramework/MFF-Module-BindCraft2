@@ -1,7 +1,7 @@
 // Top-level component registered via registerDashboardTab in ../index.js.
 // coreApi renders whatever gets registered as `<entry.component />` with
 // zero props and no routing - so switching between the pages below is plain
-// React state, remembered per user (usePageState.js), not real routes.
+// React state, remembered per user (coreApi.usePageState), not real routes.
 //
 // No page-level heading here on purpose: this already renders as a labeled tab
 // inside Dashboard's own tab bar (manifest.label), plus a matching sidebar
@@ -13,8 +13,6 @@
 // docs/MFF-Core_module-core-api.md), against the pages declared in
 // module.manifest.json. Admins set it in core's Access screen.
 import React from 'react';
-import { usePageState } from '../usePageState';
-import { Help } from '../help';
 import NewCampaign from './NewCampaign';
 import Runs from './Runs';
 import manifest from '../../module.manifest.json';
@@ -30,9 +28,9 @@ function BindCraft2Tab({ coreApi }) {
   // otherwise the page keys this user may see.
   const access = coreApi.useModuleAccess(manifest.id);
   const { loading, visible, pages } = access;
-  const [activeTab, setActiveTab] = usePageState(coreApi, 'tab', null, v => v === null || TABS.some(t => t.key === v));
+  const [activeTab, setActiveTab] = coreApi.usePageState('bindcraft2.tab', null, v => v === null || TABS.some(t => t.key === v));
   // The open run of the Runs page, kept here so that making a campaign can open it.
-  const [openRun, setOpenRun] = usePageState(coreApi, 'runs.open', null, v => v === null || Number.isInteger(v));
+  const [openRun, setOpenRun] = coreApi.usePageState('bindcraft2.runs.open', null, v => v === null || Number.isInteger(v));
 
   if (loading) return <div className={styles.loading}>Loading...</div>;
 
@@ -63,7 +61,7 @@ function BindCraft2Tab({ coreApi }) {
             {tab.label}
           </button>
         ))}
-        <Help coreApi={coreApi} page={currentTab.key} label={`${currentTab.label} help`} />
+        <coreApi.ui.HelpIcon module="bindcraft2" page={currentTab.key} label={`${currentTab.label} help`} />
       </div>
       <div className={styles.content}>
         {currentTab.key === 'new' && (
