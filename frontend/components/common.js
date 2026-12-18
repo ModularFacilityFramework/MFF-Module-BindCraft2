@@ -30,7 +30,7 @@ export function StatusBadge({ status }) {
 export function ProgressBar({ percent }) {
   return (
     <div className="mff-progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-      <div className={styles.barFill} style={{ width: `${percent}%` }} />
+      <div style={{ width: `${percent}%` }} />
     </div>
   );
 }
