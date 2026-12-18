@@ -6,7 +6,7 @@ settings file and a Slurm script into a run folder in their own workspace, the S
 partition, and the module reads the finished designs back for display. The module never designs anything itself: it
 builds a settings file, calls the `bindcraft` command through Slurm, and shows the numbers BindCraft2 wrote.
 
-Needs MFF-core 0.1.405 or later: staff check, dates, log viewer, search box, page state, help and the shared `mff-` styles are core's, not copied here.
+Needs MFF-core 0.1.414 or later: staff check, dates, log viewer, search box, tabs, page state, help and the shared `mff-` styles are core's, not copied here.
 
 ## Pages
 

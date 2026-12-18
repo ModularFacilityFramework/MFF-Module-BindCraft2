@@ -49,19 +49,13 @@ function BindCraft2Tab({ coreApi }) {
 
   return (
     <div>
-      <div className="mff-tabs" role="tablist">
-        {visibleTabs.map(tab => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            className="mff-tab"
-            aria-selected={tab.key === currentTab.key}
-            onClick={() => setActiveTab(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="mff-toolbar">
+        <coreApi.ui.Tabs
+          tabs={visibleTabs.map(tab => ({ key: tab.key, label: tab.label }))}
+          value={currentTab.key}
+          onChange={setActiveTab}
+          label="BindCraft2 pages"
+        />
         <coreApi.ui.HelpIcon module="bindcraft2" page={currentTab.key} label={`${currentTab.label} help`} />
       </div>
       <div className={styles.content}>
