@@ -36,15 +36,22 @@ test('every table has sort buttons on its columns and remembers the sort per use
     assert.match(text, /<SortHeader/, file);
     for (const m of text.matchAll(/rememberAs: '([^']+)'/g)) assert.match(m[1], /^bindcraft2\./, file);
   }
-  const names = sources.flatMap(f => [...fs.readFileSync(f, 'utf8').matchAll(/rememberAs: '([^']+)'/g)].map(m => m[1]));
+  const names = sources.flatMap(f => [...fs.readFileSync(f, 'utf8').matchAll(/(useSortedRows|useSearchedRows)\([^]*?rememberAs: '([^']+)'/g)].map(m => `${m[1]}:${m[2]}`));
   assert.strictEqual(new Set(names).size, names.length, 'each table has its own rememberAs');
+});
+
+test('the long tables have core\'s search box above them', () => {
+  for (const file of ['components/Runs.js', 'components/RunDetail.js']) {
+    assert.match(read(file), /coreApi\.useSearchedRows\(/, file);
+    assert.match(read(file), /<coreApi\.ui\.SearchBox search=/, file);
+  }
 });
 
 test('every page keeps its state per user', () => {
   assert.match(read('components/BindCraft2Tab.js'), /coreApi\.usePageState\('bindcraft2\.tab'/);
   assert.match(read('components/BindCraft2Tab.js'), /coreApi\.usePageState\('bindcraft2\.runs\.open'/);
   assert.match(read('components/NewCampaign.js'), /coreApi\.usePageState\('bindcraft2\.new\.draft'/);
-  for (const key of ['runs.filter', 'runs.search']) assert.match(read('components/Runs.js'), new RegExp(`coreApi\\.usePageState\\('bindcraft2\\.${key.replace('.', '\\.')}'`));
+  for (const key of ['runs.filter']) assert.match(read('components/Runs.js'), new RegExp(`coreApi\\.usePageState\\('bindcraft2\\.${key.replace('.', '\\.')}'`));
   for (const key of ['detail.stream', 'detail.design', 'detail.columns']) assert.match(read('components/RunDetail.js'), new RegExp(`coreApi\\.usePageState\\('bindcraft2\\.${key.replace('.', '\\.')}'`));
 });
 

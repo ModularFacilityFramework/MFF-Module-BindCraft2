@@ -62,7 +62,8 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
 
   const { useSortedRows } = coreApi;
   const { SortHeader } = coreApi.ui;
-  const designTable = useSortedRows(designs.rows, columnDefs, { rememberAs: 'bindcraft2.detail.designs', defaultSort: null });
+  const designSearch = coreApi.useSearchedRows(designs.rows, { rememberAs: 'bindcraft2.detail.designs' });
+  const designTable = useSortedRows(designSearch.rows, columnDefs, { rememberAs: 'bindcraft2.detail.designs', defaultSort: null });
   const summary = results ? results.summary : EMPTY_TABLE;
   const summaryTable = useSortedRows(summary.rows, Object.fromEntries(summary.columns.map(c => [c, { value: r => r[c], type: columnType(summary.rows, c) }])),
     { rememberAs: 'bindcraft2.detail.summary', defaultSort: null });
@@ -164,6 +165,7 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
         {designs.rows.length > 0 && (
           <>
             <div className="mff-toolbar">
+              <coreApi.ui.SearchBox search={designSearch} placeholder="Search the designs" />
               <button type="button" className="mff-btn"
                 onClick={() => saveFile(`${runLabel(run)}.fasta`, fastaFor(designTable.rows), 'text/plain')}>Download all sequences (FASTA)</button>
               <details>

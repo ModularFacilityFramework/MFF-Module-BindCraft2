@@ -10,19 +10,16 @@ import styles from '../styles/Bc2.module.css';
 const FILTERS = ['all', 'active', 'finished', 'problem'];
 const REFRESH_MS = 10000;
 
-function matches(run, filter, search) {
+function matches(run, filter) {
   if (filter === 'active' && !isWithSlurm(run.status)) return false;
   if (filter === 'finished' && run.status !== 'COMPLETED') return false;
   if (filter === 'problem' && !(isEnded(run.status) && run.status !== 'COMPLETED') && run.status !== 'NOT_SENT') return false;
-  if (!search) return true;
-  const text = [runLabel(run), run.note, run.modality, run.target_label, run.status].join(' ').toLowerCase();
-  return search.toLowerCase().split(/\s+/).every(word => text.includes(word));
+  return true;
 }
 
 function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
   const api = coreApi.api;
   const [filter, setFilter] = coreApi.usePageState('bindcraft2.runs.filter', 'all', v => FILTERS.includes(v));
-  const [search, setSearch] = coreApi.usePageState('bindcraft2.runs.search', '', v => typeof v === 'string');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -40,10 +37,14 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
     return () => clearInterval(timer);
   }, [anyActive, load]);
 
-  const rows = (data ? data.runs : []).filter(r => matches(r, filter, search));
+  const filtered = (data ? data.runs : []).filter(r => matches(r, filter));
+  const search = coreApi.useSearchedRows(filtered, {
+    rememberAs: 'bindcraft2.runs',
+    text: r => [runLabel(r), r.note, r.modality, r.target_label, r.status].join(' ')
+  });
   const { useSortedRows } = coreApi;
   const { SortHeader } = coreApi.ui;
-  const table = useSortedRows(rows, {
+  const table = useSortedRows(search.rows, {
     run: { value: r => r.run_number, type: 'number' },
     state: r => r.status,
     progress: { value: r => (r.requested_designs ? (r.accepted_designs || 0) / r.requested_designs : null), type: 'number' },
@@ -77,7 +78,7 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
   return (
     <div className={styles.page}>
       <div className="mff-toolbar">
-        <input className="mff-input" aria-label="Search runs" placeholder="Search runs" value={search} onChange={e => setSearch(e.target.value)} />
+        <coreApi.ui.SearchBox search={search} placeholder="Search runs" />
         <select className="mff-input" aria-label="Show" value={filter} onChange={e => setFilter(e.target.value)}>
           <option value="all">All runs</option>
           <option value="active">With Slurm now</option>
