@@ -8,29 +8,28 @@ export function errorText(err) {
   return (data && (data.message || data.error)) || (err && err.message) || 'Something went wrong.';
 }
 
-// A section that opens and closes; open or closed is remembered per user.
+// A section that opens and closes (core's mff-section); open or closed is remembered per user.
 export function Section({ coreApi, name, title, defaultOpen = true, help, children }) {
   const [open, setOpen] = coreApi.usePageState(`bindcraft2.open.${name}`, defaultOpen, v => typeof v === 'boolean');
   return (
-    <div className={styles.section}>
-      <button type="button" className={styles.sectionHead} onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>{open ? '▾' : '▸'}</span>
-        <span>{title}</span>
+    <details className="mff-section" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>
+        {title}
         {help}
-      </button>
+      </summary>
       {open && <div className={styles.sectionBody}>{children}</div>}
-    </div>
+    </details>
   );
 }
 
 export function StatusBadge({ status }) {
-  const cls = status === 'COMPLETED' ? styles.statusOk : (isBad(status) ? styles.statusBad : (isEnded(status) ? styles.statusWarn : ''));
-  return <span className={`${styles.status} ${cls}`}>{statusWords(status)}</span>;
+  const tone = status === 'COMPLETED' ? 'mff-chip-ok' : (isBad(status) ? 'mff-chip-danger' : (isEnded(status) ? 'mff-chip-warn' : 'mff-chip-muted'));
+  return <span className={`mff-chip ${tone}`}>{statusWords(status)}</span>;
 }
 
 export function ProgressBar({ percent }) {
   return (
-    <div className={styles.bar} role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+    <div className="mff-progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
       <div className={styles.barFill} style={{ width: `${percent}%` }} />
     </div>
   );

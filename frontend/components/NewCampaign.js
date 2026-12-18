@@ -123,15 +123,15 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
     setPreview(null);
   }
 
-  if (loadError) return <div className={styles.error}>{loadError}</div>;
-  if (!catalog) return <div className={styles.muted}>Reading what BindCraft2 offers…</div>;
+  if (loadError) return <div className="mff-error">{loadError}</div>;
+  if (!catalog) return <div className="mff-muted">Reading what BindCraft2 offers…</div>;
 
   const r = catalog.resources;
   const locked = readOnly || busy !== '';
 
   return (
     <div className={styles.page}>
-      <div className={styles.muted}>
+      <div className="mff-muted">
         BindCraft2 {catalog.version}. Each campaign runs as one Slurm job with {r.gpus} GPU slice on the {r.partition} partition
         ({r.cpusPerTask} CPUs, {r.memory} memory, up to {r.timeLimit}).
       </div>
@@ -139,35 +139,35 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
       <Section coreApi={coreApi} name="new.start" title="Start from an example (optional)" defaultOpen={false}>
         <div className={styles.field}>
           <label htmlFor="bc2-example">Example campaigns shipped with BindCraft2</label>
-          <select id="bc2-example" className={styles.select} value="" disabled={locked} onChange={e => e.target.value && fillFromExample(e.target.value)}>
+          <select id="bc2-example" className="mff-input" value="" disabled={locked} onChange={e => e.target.value && fillFromExample(e.target.value)}>
             <option value="">Choose an example to fill in the form…</option>
             {catalog.examples.map(e => <option key={e.file} value={e.file}>{e.file} – {e.kind}</option>)}
           </select>
         </div>
-        {exampleNotes.map(n => <div key={n} className={styles.notice}>{n}</div>)}
+        {exampleNotes.map(n => <div key={n} className="mff-note">{n}</div>)}
       </Section>
 
       <Section coreApi={coreApi} name="new.campaign" title="Campaign" help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="campaign" label="About the campaign name" />}>
         <div className={styles.row}>
           <div className={styles.field}>
             <label htmlFor="bc2-name">Campaign name <coreApi.ui.HelpTip module="bindcraft2" tab="new" tipKey="campaign-name" /></label>
-            <input id="bc2-name" className={styles.input} value={draft.campaignName} disabled={locked} maxLength={48}
+            <input id="bc2-name" className="mff-input" value={draft.campaignName} disabled={locked} maxLength={48}
               onChange={e => set({ campaignName: e.target.value })} placeholder="e.g. pdl1-nanobody" />
           </div>
           <div className={styles.field}>
             <label htmlFor="bc2-designs">Final designs wanted</label>
-            <input id="bc2-designs" className={styles.input} type="number" min="1" value={draft.numberOfFinalDesigns} disabled={locked}
+            <input id="bc2-designs" className="mff-input" type="number" min="1" value={draft.numberOfFinalDesigns} disabled={locked}
               onChange={e => set({ numberOfFinalDesigns: e.target.value })} />
           </div>
           <div className={styles.field}>
             <label htmlFor="bc2-traj">Most trajectories (optional)</label>
-            <input id="bc2-traj" className={styles.input} type="number" min="1" value={draft.maxTrajectories} disabled={locked}
+            <input id="bc2-traj" className="mff-input" type="number" min="1" value={draft.maxTrajectories} disabled={locked}
               onChange={e => set({ maxTrajectories: e.target.value })} />
           </div>
         </div>
         <div className={styles.field}>
           <label htmlFor="bc2-note">Run note (optional, stored with the campaign)</label>
-          <textarea id="bc2-note" className={styles.textarea} value={draft.note} disabled={locked} maxLength={2000}
+          <textarea id="bc2-note" className="mff-input" value={draft.note} disabled={locked} maxLength={2000}
             onChange={e => set({ note: e.target.value })} />
         </div>
       </Section>
@@ -205,24 +205,24 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
             <div className={styles.field}>
               <label htmlFor="bc2-file">Structure file (.pdb, .cif, up to 900 KB)</label>
               <input id="bc2-file" ref={fileInput} type="file" accept=".pdb,.cif,.mmcif" disabled={locked} onChange={chooseFile} />
-              {draft.upload.filename && !structure && <span className={styles.muted}>{draft.upload.filename} was chosen earlier: choose the file again to send it.</span>}
+              {draft.upload.filename && !structure && <span className="mff-muted">{draft.upload.filename} was chosen earlier: choose the file again to send it.</span>}
             </div>
             <div className={styles.row}>
               <div className={styles.field}>
                 <label htmlFor="bc2-tname">Target name</label>
-                <input id="bc2-tname" className={styles.input} value={draft.upload.name} disabled={locked} maxLength={32} onChange={e => setUpload({ name: e.target.value })} />
+                <input id="bc2-tname" className="mff-input" value={draft.upload.name} disabled={locked} maxLength={32} onChange={e => setUpload({ name: e.target.value })} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="bc2-chains">Chains to bind (e.g. A or A,B)</label>
-                <input id="bc2-chains" className={styles.input} value={draft.upload.chains} disabled={locked} onChange={e => setUpload({ chains: e.target.value })} />
+                <input id="bc2-chains" className="mff-input" value={draft.upload.chains} disabled={locked} onChange={e => setUpload({ chains: e.target.value })} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="bc2-hot">Hotspots (e.g. A54,A56,A66-70)</label>
-                <input id="bc2-hot" className={styles.input} value={draft.upload.hotspots} disabled={locked} onChange={e => setUpload({ hotspots: e.target.value })} />
+                <input id="bc2-hot" className="mff-input" value={draft.upload.hotspots} disabled={locked} onChange={e => setUpload({ hotspots: e.target.value })} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="bc2-cold">Coldspots (optional)</label>
-                <input id="bc2-cold" className={styles.input} value={draft.upload.coldspots} disabled={locked} onChange={e => setUpload({ coldspots: e.target.value })} />
+                <input id="bc2-cold" className="mff-input" value={draft.upload.coldspots} disabled={locked} onChange={e => setUpload({ coldspots: e.target.value })} />
               </div>
             </div>
           </>
@@ -242,7 +242,7 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         {catalog.cores.length > 0 && (
           <div className={styles.field}>
             <label htmlFor="bc2-core">Core profile</label>
-            <select id="bc2-core" className={styles.select} value={draft.core} disabled={locked} onChange={e => set({ core: e.target.value })}>
+            <select id="bc2-core" className="mff-input" value={draft.core} disabled={locked} onChange={e => set({ core: e.target.value })}>
               <option value="">BindCraft2's default</option>
               {catalog.cores.map(c => <option key={c.name} value={c.name}>{c.name}{c.description ? ` – ${c.description}` : ''}</option>)}
             </select>
@@ -254,22 +254,22 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         <div className={styles.row}>
           <div className={styles.field}>
             <label htmlFor="bc2-lmin">Shortest binder (residues)</label>
-            <input id="bc2-lmin" className={styles.input} type="number" min="5" value={draft.binderLengthMin} disabled={locked} placeholder="modality's own" onChange={e => set({ binderLengthMin: e.target.value })} />
+            <input id="bc2-lmin" className="mff-input" type="number" min="5" value={draft.binderLengthMin} disabled={locked} placeholder="modality's own" onChange={e => set({ binderLengthMin: e.target.value })} />
           </div>
           <div className={styles.field}>
             <label htmlFor="bc2-lmax">Longest binder (residues)</label>
-            <input id="bc2-lmax" className={styles.input} type="number" min="5" value={draft.binderLengthMax} disabled={locked} placeholder="modality's own" onChange={e => set({ binderLengthMax: e.target.value })} />
+            <input id="bc2-lmax" className="mff-input" type="number" min="5" value={draft.binderLengthMax} disabled={locked} placeholder="modality's own" onChange={e => set({ binderLengthMax: e.target.value })} />
           </div>
           <div className={styles.field}>
             <label htmlFor="bc2-seed">Campaign seed (optional)</label>
-            <input id="bc2-seed" className={styles.input} type="number" min="0" value={draft.campaignSeed} disabled={locked} onChange={e => set({ campaignSeed: e.target.value })} />
+            <input id="bc2-seed" className="mff-input" type="number" min="0" value={draft.campaignSeed} disabled={locked} onChange={e => set({ campaignSeed: e.target.value })} />
           </div>
         </div>
         <div className={styles.row}>
           {catalog.thresholds.map(t => (
             <div key={t.key} className={styles.field}>
               <label htmlFor={`bc2-th-${t.key}`}>{t.key}</label>
-              <input id={`bc2-th-${t.key}`} className={styles.input} type="number" step="any" value={draft.thresholds[t.key] || ''} disabled={locked}
+              <input id={`bc2-th-${t.key}`} className="mff-input" type="number" step="any" value={draft.thresholds[t.key] || ''} disabled={locked}
                 placeholder={`default ${t.default}`} onChange={e => set({ thresholds: { ...draft.thresholds, [t.key]: e.target.value } })} />
             </div>
           ))}
@@ -279,19 +279,19 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
       <Section coreApi={coreApi} name="new.filters" title="Per-metric filters (optional)" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="new" anchor="filters" label="About filters" />}>
         {draft.filters.map((f, i) => (
           <div key={i} className={styles.row}>
-            <input className={styles.input} aria-label="Metric name" placeholder="Metric, e.g. i_pTM" value={f.metric} disabled={locked}
+            <input className="mff-input" aria-label="Metric name" placeholder="Metric, e.g. i_pTM" value={f.metric} disabled={locked}
               onChange={e => set({ filters: draft.filters.map((x, j) => (j === i ? { ...x, metric: e.target.value } : x)) })} />
-            <input className={styles.input} aria-label="Threshold" type="number" step="any" placeholder="Threshold" value={f.threshold} disabled={locked}
+            <input className="mff-input" aria-label="Threshold" type="number" step="any" placeholder="Threshold" value={f.threshold} disabled={locked}
               onChange={e => set({ filters: draft.filters.map((x, j) => (j === i ? { ...x, threshold: e.target.value } : x)) })} />
-            <select className={styles.select} aria-label="Direction" value={f.higher ? 'higher' : 'lower'} disabled={locked}
+            <select className="mff-input" aria-label="Direction" value={f.higher ? 'higher' : 'lower'} disabled={locked}
               onChange={e => set({ filters: draft.filters.map((x, j) => (j === i ? { ...x, higher: e.target.value === 'higher' } : x)) })}>
               <option value="higher">must be at least</option>
               <option value="lower">must be at most</option>
             </select>
-            <button type="button" className={styles.linkButton} disabled={locked} onClick={() => set({ filters: draft.filters.filter((_, j) => j !== i) })}>Remove</button>
+            <button type="button" className="mff-btn mff-btn-link" disabled={locked} onClick={() => set({ filters: draft.filters.filter((_, j) => j !== i) })}>Remove</button>
           </div>
         ))}
-        <div><button type="button" className={`${styles.button} ${styles.buttonPlain}`} disabled={locked}
+        <div><button type="button" className="mff-btn" disabled={locked}
           onClick={() => set({ filters: [...draft.filters, { metric: '', threshold: '', higher: true }] })}>Add a filter</button></div>
       </Section>
 
@@ -299,48 +299,48 @@ function NewCampaign({ coreApi, readOnly, onCreated }) {
         <datalist id="bc2-settings">{catalog.knownSettings.map(s => <option key={s} value={s} />)}</datalist>
         {draft.otherSettings.map((s, i) => (
           <div key={i} className={styles.row}>
-            <input className={styles.input} list="bc2-settings" aria-label="Setting name" placeholder="Setting name" value={s.key} disabled={locked}
+            <input className="mff-input" list="bc2-settings" aria-label="Setting name" placeholder="Setting name" value={s.key} disabled={locked}
               onChange={e => set({ otherSettings: draft.otherSettings.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)) })} />
-            <input className={styles.input} aria-label="Setting value" placeholder="Value (a number, true/false, a list, or text)" value={s.value} disabled={locked}
+            <input className="mff-input" aria-label="Setting value" placeholder="Value (a number, true/false, a list, or text)" value={s.value} disabled={locked}
               onChange={e => set({ otherSettings: draft.otherSettings.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} />
-            <button type="button" className={styles.linkButton} disabled={locked} onClick={() => set({ otherSettings: draft.otherSettings.filter((_, j) => j !== i) })}>Remove</button>
+            <button type="button" className="mff-btn mff-btn-link" disabled={locked} onClick={() => set({ otherSettings: draft.otherSettings.filter((_, j) => j !== i) })}>Remove</button>
           </div>
         ))}
-        <div><button type="button" className={`${styles.button} ${styles.buttonPlain}`} disabled={locked}
+        <div><button type="button" className="mff-btn" disabled={locked}
           onClick={() => set({ otherSettings: [...draft.otherSettings, { key: '', value: '' }] })}>Add a setting</button></div>
       </Section>
 
-      {error && <div className={styles.error}>{error}</div>}
+      {error && <div className="mff-error">{error}</div>}
       {notSent && (
-        <div className={styles.error}>
+        <div className="mff-error">
           {notSent.message}
-          <div><button type="button" className={styles.linkButton} onClick={() => onCreated(notSent.run)}>Open the run</button></div>
+          <div><button type="button" className="mff-btn mff-btn-link" onClick={() => onCreated(notSent.run)}>Open the run</button></div>
         </div>
       )}
-      <div className={styles.toolbar}>
-        <button type="button" className={`${styles.button} ${styles.buttonPlain}`} disabled={locked} onClick={showSettings}>
+      <div className="mff-toolbar">
+        <button type="button" className="mff-btn" disabled={locked} onClick={showSettings}>
           {busy === 'preview' ? 'Preparing…' : 'Show the settings'}
         </button>
-        <button type="button" className={styles.button} disabled={locked} onClick={send}>
+        <button type="button" className="mff-btn mff-btn-primary" disabled={locked} onClick={send}>
           {busy === 'send' ? 'Sending…' : 'Run campaign'}
         </button>
-        <button type="button" className={styles.linkButton} disabled={locked} onClick={() => { setDraft(EMPTY); setStructure(null); setPreview(null); setExampleNotes([]); if (fileInput.current) fileInput.current.value = ''; }}>
+        <button type="button" className="mff-btn mff-btn-link" disabled={locked} onClick={() => { setDraft(EMPTY); setStructure(null); setPreview(null); setExampleNotes([]); if (fileInput.current) fileInput.current.value = ''; }}>
           Clear the form
         </button>
-        {readOnly && <span className={styles.muted}>You can look at this page but not start campaigns.</span>}
+        {readOnly && <span className="mff-muted">You can look at this page but not start campaigns.</span>}
       </div>
 
       {preview && (
         <Section coreApi={coreApi} name="new.preview" title="What will run">
-          <div className={styles.muted}>Run folder: {preview.runFolder}</div>
-          <div className={styles.label}>Command</div>
-          <pre className={styles.pre}>{preview.command}</pre>
-          <div className={styles.label}>settings.json</div>
-          <pre className={styles.pre}>{preview.settingsJson}</pre>
-          <div className={styles.label}>metadata.json</div>
-          <pre className={styles.pre}>{preview.metadataJson}</pre>
-          <div className={styles.label}>Slurm script (submit.sh)</div>
-          <pre className={styles.pre}>{preview.script}</pre>
+          <div className="mff-muted">Run folder: {preview.runFolder}</div>
+          <div className="mff-label">Command</div>
+          <pre className="mff-pre">{preview.command}</pre>
+          <div className="mff-label">settings.json</div>
+          <pre className="mff-pre">{preview.settingsJson}</pre>
+          <div className="mff-label">metadata.json</div>
+          <pre className="mff-pre">{preview.metadataJson}</pre>
+          <div className="mff-label">Slurm script (submit.sh)</div>
+          <pre className="mff-pre">{preview.script}</pre>
         </Section>
       )}
     </div>

@@ -103,8 +103,8 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
   if (!run || !results) {
     return (
       <div className={styles.page}>
-        <div><button type="button" className={styles.linkButton} onClick={onBack}>← Back to the runs</button></div>
-        {error ? <div className={styles.error}>{error}</div> : <div className={styles.muted}>Loading…</div>}
+        <div><button type="button" className="mff-btn mff-btn-link" onClick={onBack}>← Back to the runs</button></div>
+        {error ? <div className="mff-error">{error}</div> : <div className="mff-muted">Loading…</div>}
       </div>
     );
   }
@@ -117,20 +117,20 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
 
   return (
     <div className={styles.page}>
-      <div className={styles.toolbar}>
-        <button type="button" className={styles.linkButton} onClick={onBack}>← Back to the runs</button>
+      <div className="mff-toolbar">
+        <button type="button" className="mff-btn mff-btn-link" onClick={onBack}>← Back to the runs</button>
         <strong>{runLabel(run)}</strong>
         <StatusBadge status={run.status} />
-        <span className={styles.grow} />
-        {!readOnly && live && <button type="button" className={`${styles.button} ${styles.buttonPlain}`} disabled={busy} onClick={() => act('cancel')}>Cancel</button>}
-        {!readOnly && !live && <button type="button" className={`${styles.button} ${styles.buttonPlain}`} disabled={busy} onClick={() => act('resubmit')}>Resubmit</button>}
+        <span className="mff-spacer" />
+        {!readOnly && live && <button type="button" className="mff-btn" disabled={busy} onClick={() => act('cancel')}>Cancel</button>}
+        {!readOnly && !live && <button type="button" className="mff-btn" disabled={busy} onClick={() => act('resubmit')}>Resubmit</button>}
         <coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" label="About this page" />
       </div>
-      {error && <div className={styles.error}>{error}</div>}
-      {run.failure_reason && <div className={styles.error}>{run.failure_reason}</div>}
+      {error && <div className="mff-error">{error}</div>}
+      {run.failure_reason && <div className="mff-error">{run.failure_reason}</div>}
 
       <Section coreApi={coreApi} name="detail.status" title="Where it stands">
-        <dl className={styles.kv}>
+        <dl className="mff-facts">
           <dt>State</dt><dd>{statusWords(run.status)}{run.slurm_job_id ? ` (Slurm job ${run.slurm_job_id})` : ''}</dd>
           {run.owner_name && <><dt>Owner</dt><dd>{run.owner_name}</dd></>}
           <dt>Modality</dt><dd>{run.modality}</dd>
@@ -139,20 +139,20 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
           <dt>Sent to Slurm</dt><dd>{coreApi.dates.formatDateTime(run.submitted_at, 'not sent')}</dd>
           <dt>Progress</dt><dd><ProgressBar percent={progressPercent(run)} />{progressText(run) || 'nothing written yet'}</dd>
           {run.note && <><dt>Note</dt><dd>{run.note}</dd></>}
-          <dt>Run folder</dt><dd className={styles.mono}>{run.output_dir}</dd>
+          <dt>Run folder</dt><dd className="mff-mono">{run.output_dir}</dd>
         </dl>
         {run.rejections && run.rejections.terminated && Object.keys(run.rejections.terminated).length > 0 && (
           <div>
-            <div className={styles.label}>Where trajectories stopped</div>
-            <dl className={styles.kv}>
+            <div className="mff-label">Where trajectories stopped</div>
+            <dl className="mff-facts">
               {Object.entries(run.rejections.terminated).map(([stage, n]) => <React.Fragment key={stage}><dt>{stage}</dt><dd>{String(n)}</dd></React.Fragment>)}
             </dl>
           </div>
         )}
         {run.rejections && run.rejections.failed_filters && Object.keys(run.rejections.failed_filters).length > 0 && (
           <div>
-            <div className={styles.label}>Candidates that failed a filter</div>
-            <dl className={styles.kv}>
+            <div className="mff-label">Candidates that failed a filter</div>
+            <dl className="mff-facts">
               {Object.entries(run.rejections.failed_filters).map(([filter, n]) => <React.Fragment key={filter}><dt>{filter}</dt><dd>{String(n)}</dd></React.Fragment>)}
             </dl>
           </div>
@@ -160,14 +160,14 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
       </Section>
 
       <Section coreApi={coreApi} name="detail.designs" title={`Ranked designs (${designs.rows.length})`} help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="designs" label="About the ranked designs" />}>
-        {!designs.rows.length && <div className={styles.muted}>No design has been accepted yet.</div>}
+        {!designs.rows.length && <div className="mff-muted">No design has been accepted yet.</div>}
         {designs.rows.length > 0 && (
           <>
-            <div className={styles.toolbar}>
-              <button type="button" className={`${styles.button} ${styles.buttonPlain}`}
+            <div className="mff-toolbar">
+              <button type="button" className="mff-btn"
                 onClick={() => saveFile(`${runLabel(run)}.fasta`, fastaFor(designTable.rows), 'text/plain')}>Download all sequences (FASTA)</button>
               <details>
-                <summary className={styles.muted}>Columns shown</summary>
+                <summary className="mff-muted">Columns shown</summary>
                 <div className={styles.choices}>
                   {allColumns.map(c => (
                     <label key={c} className={styles.choice}>
@@ -179,18 +179,18 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
                 </div>
               </details>
             </div>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
+            <div className="mff-table-wrap">
+              <table className="mff-table">
                 <thead>
                   <tr>{shown.map(c => <SortHeader key={c} table={designTable} column={c}>{c}</SortHeader>)}</tr>
                 </thead>
                 <tbody>
                   {designTable.rows.map(r => (
-                    <tr key={r.design} className={r.design === design ? styles.selected : ''}>
+                    <tr key={r.design} className={r.design === design ? 'mff-row-selected' : ''}>
                       {shown.map(c => (
-                        <td key={c} className={typeof r[c] === 'number' ? styles.num : ''}>
+                        <td key={c} className={typeof r[c] === 'number' ? 'mff-num' : ''}>
                           {c === linkColumn
-                            ? <button type="button" className={styles.linkButton} onClick={() => setDesign(r.design === design ? null : r.design)}>{showCell(r[c])}</button>
+                            ? <button type="button" className="mff-btn mff-btn-link" onClick={() => setDesign(r.design === design ? null : r.design)}>{showCell(r[c])}</button>
                             : showCell(r[c])}
                         </td>
                       ))}
@@ -200,26 +200,26 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
               </table>
             </div>
             {selected && (
-              <div className={styles.section}>
+              <div className="mff-box">
                 <div className={styles.sectionBody}>
                   <strong>{selected.design}</strong>
                   {chainsOf(selected.Binder_Sequence).map((sequence, i, all) => (
                     <div key={i}>
-                      <div className={styles.label}>Binder sequence{all.length > 1 ? `, chain ${i + 1}` : ''}</div>
+                      <div className="mff-label">Binder sequence{all.length > 1 ? `, chain ${i + 1}` : ''}</div>
                       <div className={styles.sequence}>{sequence}</div>
                     </div>
                   ))}
-                  <div className={styles.toolbar}>
-                    <button type="button" className={`${styles.button} ${styles.buttonPlain}`} onClick={() => copy(chainsOf(selected.Binder_Sequence).join('\n'), 'sequence')}>
+                  <div className="mff-toolbar">
+                    <button type="button" className="mff-btn" onClick={() => copy(chainsOf(selected.Binder_Sequence).join('\n'), 'sequence')}>
                       {copied === 'sequence' ? 'Copied' : 'Copy sequence'}
                     </button>
-                    <button type="button" className={`${styles.button} ${styles.buttonPlain}`} onClick={() => saveFile(`${selected.design}.fasta`, fastaFor([selected]), 'text/plain')}>Download FASTA</button>
+                    <button type="button" className="mff-btn" onClick={() => saveFile(`${selected.design}.fasta`, fastaFor([selected]), 'text/plain')}>Download FASTA</button>
                     {files.map(file => (
-                      <button key={file} type="button" className={`${styles.button} ${styles.buttonPlain}`} onClick={() => downloadStructure(file)}>Download {file}</button>
+                      <button key={file} type="button" className="mff-btn" onClick={() => downloadStructure(file)}>Download {file}</button>
                     ))}
-                    {!files.length && <span className={styles.muted}>No structure file for this design.</span>}
+                    {!files.length && <span className="mff-muted">No structure file for this design.</span>}
                   </div>
-                  <dl className={styles.kv}>
+                  <dl className="mff-facts">
                     {allColumns.filter(c => !/^(settings_|meta_)/.test(c) && c !== 'Binder_Sequence').map(c => <React.Fragment key={c}><dt>{c}</dt><dd>{showCell(selected[c])}</dd></React.Fragment>)}
                   </dl>
                 </div>
@@ -230,14 +230,14 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
       </Section>
 
       <Section coreApi={coreApi} name="detail.summary" title="Campaign statistics" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="statistics" label="About the statistics" />}>
-        {!summary.rows.length && <div className={styles.muted}>BindCraft2 has not written its summary yet.</div>}
+        {!summary.rows.length && <div className="mff-muted">BindCraft2 has not written its summary yet.</div>}
         {summary.rows.length > 0 && (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
+          <div className="mff-table-wrap">
+            <table className="mff-table">
               <thead><tr>{summary.columns.map(c => <SortHeader key={c} table={summaryTable} column={c}>{c}</SortHeader>)}</tr></thead>
               <tbody>
                 {summaryTable.rows.map((r, i) => (
-                  <tr key={i}>{summary.columns.map(c => <td key={c} className={typeof r[c] === 'number' ? styles.num : ''}>{showCell(r[c])}</td>)}</tr>
+                  <tr key={i}>{summary.columns.map(c => <td key={c} className={typeof r[c] === 'number' ? 'mff-num' : ''}>{showCell(r[c])}</td>)}</tr>
                 ))}
               </tbody>
             </table>
@@ -246,31 +246,30 @@ function RunDetail({ coreApi, runId, readOnly, onBack, onGone }) {
       </Section>
 
       <Section coreApi={coreApi} name="detail.provenance" title="What ran" defaultOpen={false} help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="provenance" label="About what ran" />}>
-        {!provenance.length && <div className={styles.muted}>BindCraft2 has not written its record yet.</div>}
+        {!provenance.length && <div className="mff-muted">BindCraft2 has not written its record yet.</div>}
         {provenance.map(p => (
           <div key={p.file}>
-            <dl className={styles.kv}>
+            <dl className="mff-facts">
               <dt>Record</dt><dd>{p.file}</dd>
               <dt>BindCraft2 version</dt><dd>{p.version}</dd>
-              <dt>Source revision</dt><dd className={styles.mono}>{p.revision}</dd>
-              <dt>Settings digest</dt><dd className={styles.mono}>{p.settingsDigest}</dd>
-              {p.checkpoints.map(c => <React.Fragment key={c.path}><dt>{c.file}</dt><dd className={styles.mono}>{c.sha256}</dd></React.Fragment>)}
+              <dt>Source revision</dt><dd className="mff-mono">{p.revision}</dd>
+              <dt>Settings digest</dt><dd className="mff-mono">{p.settingsDigest}</dd>
+              {p.checkpoints.map(c => <React.Fragment key={c.path}><dt>{c.file}</dt><dd className="mff-mono">{c.sha256}</dd></React.Fragment>)}
             </dl>
           </div>
         ))}
-        <div className={styles.label}>Settings file</div>
+        <div className="mff-label">Settings file</div>
         <SettingsFile coreApi={coreApi} runId={runId} />
       </Section>
 
       <Section coreApi={coreApi} name="detail.log" title="Log" help={<coreApi.ui.HelpIcon module="bindcraft2" page="run-detail" anchor="log" label="About the log" />}>
-        <div className={styles.toolbar}>
+        <div className="mff-toolbar">
           <label><input type="radio" name="bc2-stream" checked={stream === 'out'} onChange={() => setStream('out')} /> Output</label>
           <label><input type="radio" name="bc2-stream" checked={stream === 'err'} onChange={() => setStream('err')} /> Errors</label>
-          <button type="button" className={styles.linkButton} onClick={loadLog}>Refresh</button>
+          <button type="button" className="mff-btn mff-btn-link" onClick={loadLog}>Refresh</button>
         </div>
-        {log && !log.exists && <div className={styles.muted}>Nothing has been written to this log yet.</div>}
-        {log && log.exists && <coreApi.ui.LogViewer text={log.text} maxLines={5000} />}
-        {log && log.truncated && <div className={styles.muted}>Only the end of the log is shown.</div>}
+        {log && !log.exists && <div className="mff-muted">Nothing has been written to this log yet.</div>}
+        {log && log.exists && <coreApi.ui.LogViewer text={log.text} cut={log.truncated} note="The full file stays in the run folder." maxLines={5000} />}
       </Section>
     </div>
   );
@@ -285,8 +284,8 @@ function SettingsFile({ coreApi, runId }) {
     api.get(`/bindcraft2/runs/${runId}/settings`).then(res => { if (live) setText(res.data.settingsJson); }).catch(() => { if (live) setText(''); });
     return () => { live = false; };
   }, [api, runId]);
-  if (text === null) return <div className={styles.muted}>Loading…</div>;
-  return text ? <pre className={styles.pre}>{text}</pre> : <div className={styles.muted}>Not available.</div>;
+  if (text === null) return <div className="mff-muted">Loading…</div>;
+  return text ? <pre className="mff-pre">{text}</pre> : <div className="mff-muted">Not available.</div>;
 }
 
 export default RunDetail;

@@ -16,7 +16,7 @@ import React from 'react';
 import NewCampaign from './NewCampaign';
 import Runs from './Runs';
 import manifest from '../../module.manifest.json';
-import styles from '../styles/BindCraft2Tab.module.css';
+import styles from '../styles/Bc2.module.css';
 
 const TABS = [
   { key: 'new', label: 'New campaign' },
@@ -32,7 +32,7 @@ function BindCraft2Tab({ coreApi }) {
   // The open run of the Runs page, kept here so that making a campaign can open it.
   const [openRun, setOpenRun] = coreApi.usePageState('bindcraft2.runs.open', null, v => v === null || Number.isInteger(v));
 
-  if (loading) return <div className={styles.loading}>Loading...</div>;
+  if (loading) return <div className="mff-loading">Loading...</div>;
 
   const visibleTabs = visible ? TABS.filter(tab => pages === null || pages.includes(tab.key)) : [];
   // Opens on Runs (what people come back to) whenever they can see it.
@@ -41,21 +41,22 @@ function BindCraft2Tab({ coreApi }) {
     || visibleTabs[0];
   // Core normally doesn't mount a module it denies, but a failed lookup also
   // lands here (useModuleAccess fails closed). Say so instead of a blank page.
-  if (!currentTab) return <div className={styles.loading}>No BindCraft2 pages are available to you.</div>;
+  if (!currentTab) return <div className="mff-loading">No BindCraft2 pages are available to you.</div>;
 
-  // Whether this person may change things on a page, or only read it (core
-  // v0.1.328). The server checks it again.
-  const may = key => typeof access.canWrite !== 'function' || access.canWrite(key);
+  // Whether this person may change things on a page, or only read it. The server checks it again.
+  const may = key => access.canWrite(key);
   const has = key => visibleTabs.some(t => t.key === key);
 
   return (
     <div>
-      <div className={styles.tabBar}>
+      <div className="mff-tabs" role="tablist">
         {visibleTabs.map(tab => (
           <button
             key={tab.key}
             type="button"
-            className={tab.key === currentTab.key ? `${styles.tabButton} ${styles.tabButtonActive}` : styles.tabButton}
+            role="tab"
+            className="mff-tab"
+            aria-selected={tab.key === currentTab.key}
             onClick={() => setActiveTab(tab.key)}
           >
             {tab.label}

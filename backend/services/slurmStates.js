@@ -3,7 +3,7 @@
 //
 // Core hands the report's build function `jobStates` (core's registerJobStates, set
 // up by the Slurm module); it is null when Slurm is not installed or not registered
-// there, and an older core does not pass it at all. Called with up to 1000 job
+// there. Called with up to 1000 job
 // numbers it answers one row per job Slurm knows (unknown ids are left out):
 //   { jobId, state, startedAt, endedAt, reason, requeued }
 // state is Slurm's own word, the times are epoch seconds or null, reason a string or

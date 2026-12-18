@@ -76,23 +76,23 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
 
   return (
     <div className={styles.page}>
-      <div className={styles.toolbar}>
-        <input className={styles.input} aria-label="Search runs" placeholder="Search runs" value={search} onChange={e => setSearch(e.target.value)} />
-        <select className={styles.select} aria-label="Show" value={filter} onChange={e => setFilter(e.target.value)}>
+      <div className="mff-toolbar">
+        <input className="mff-input" aria-label="Search runs" placeholder="Search runs" value={search} onChange={e => setSearch(e.target.value)} />
+        <select className="mff-input" aria-label="Show" value={filter} onChange={e => setFilter(e.target.value)}>
           <option value="all">All runs</option>
           <option value="active">With Slurm now</option>
           <option value="finished">Finished</option>
           <option value="problem">Failed or not sent</option>
         </select>
-        <span className={styles.grow} />
-        <button type="button" className={`${styles.button} ${styles.buttonPlain}`} onClick={load}>Refresh</button>
+        <span className="mff-spacer" />
+        <button type="button" className="mff-btn" onClick={load}>Refresh</button>
         <coreApi.ui.HelpIcon module="bindcraft2" page="runs" label="About the Runs page" />
       </div>
-      {error && <div className={styles.error}>{error}</div>}
-      {!data && !error && <div className={styles.muted}>Loading…</div>}
+      {error && <div className="mff-error">{error}</div>}
+      {!data && !error && <div className="mff-muted">Loading…</div>}
       {data && (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
+        <div className="mff-table-wrap">
+          <table className="mff-table">
             <thead>
               <tr>
                 <SortHeader table={table} column="run">Run</SortHeader>
@@ -107,35 +107,35 @@ function Runs({ coreApi, readOnly, openRun, setOpenRun }) {
             <tbody>
               {table.rows.map(run => (
                 <tr key={run.id}>
-                  <td><button type="button" className={styles.linkButton} onClick={() => setOpenRun(run.id)}>{runLabel(run)}</button></td>
+                  <td><button type="button" className="mff-btn mff-btn-link" onClick={() => setOpenRun(run.id)}>{runLabel(run)}</button></td>
                   <td><StatusBadge status={run.status} /></td>
                   <td>
                     <ProgressBar percent={progressPercent(run)} />
-                    <span className={styles.muted}>{progressText(run)}</span>
+                    <span className="mff-muted">{progressText(run)}</span>
                   </td>
                   <td>{run.modality}</td>
                   <td>{run.target_label}</td>
                   <td>{coreApi.dates.formatDateTime(run.submitted_at || run.created_at, '')}</td>
                   <td>
                     {!readOnly && isWithSlurm(run.status) && (
-                      <button type="button" className={styles.linkButton} disabled={busyId === run.id} onClick={() => act(run, 'cancel')}>Cancel</button>
+                      <button type="button" className="mff-btn mff-btn-link" disabled={busyId === run.id} onClick={() => act(run, 'cancel')}>Cancel</button>
                     )}
                     {!readOnly && !isWithSlurm(run.status) && (
-                      <button type="button" className={styles.linkButton} disabled={busyId === run.id} onClick={() => act(run, 'resubmit')}>Resubmit</button>
+                      <button type="button" className="mff-btn mff-btn-link" disabled={busyId === run.id} onClick={() => act(run, 'resubmit')}>Resubmit</button>
                     )}
                     {!readOnly && !isWithSlurm(run.status) && (deleteAsk === run.id
                       ? (
                         <>
-                          <button type="button" className={`${styles.linkButton}`} style={{ color: 'var(--danger)' }} disabled={busyId === run.id} onClick={() => act(run, 'delete')}>Delete for good</button>
-                          <button type="button" className={styles.linkButton} onClick={() => setDeleteAsk(null)}>Keep</button>
+                          <button type="button" className="mff-btn mff-btn-link" style={{ color: 'var(--danger)' }} disabled={busyId === run.id} onClick={() => act(run, 'delete')}>Delete for good</button>
+                          <button type="button" className="mff-btn mff-btn-link" onClick={() => setDeleteAsk(null)}>Keep</button>
                         </>
                       )
-                      : <button type="button" className={styles.linkButton} style={{ color: 'var(--danger)' }} disabled={busyId === run.id} onClick={() => setDeleteAsk(run.id)}>Delete</button>)}
+                      : <button type="button" className="mff-btn mff-btn-link" style={{ color: 'var(--danger)' }} disabled={busyId === run.id} onClick={() => setDeleteAsk(run.id)}>Delete</button>)}
                   </td>
                 </tr>
               ))}
               {!table.rows.length && (
-                <tr><td colSpan={7} className={styles.muted}>No runs yet.</td></tr>
+                <tr><td colSpan={7} className="mff-muted">No runs yet.</td></tr>
               )}
             </tbody>
           </table>

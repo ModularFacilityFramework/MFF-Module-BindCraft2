@@ -269,7 +269,7 @@ async function refreshFromSlurm({ pool, rows, askStates, now, waitMs = SLURM_WAI
 }
 
 // build({ day, from, to, jobStates }) for registerDailyReport. jobStates comes from
-// core (null without Slurm, absent on an older core); `askStates` is for tests.
+// core (null without Slurm); `askStates` is for tests.
 function createDailyReport({ coreApi, pool, askStates, waitMs, clock = () => new Date() }) {
   return async function build({ day, from, to, jobStates } = {}) {
     const now = clock();

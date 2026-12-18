@@ -156,7 +156,7 @@ test('build says nothing when the table has nothing for the day', async () => {
   assert.equal(out, null);
 });
 
-test('registration is guarded: an older core without registerDailyReport loads, and a throwing core does too', () => {
+test('the module registers its daily report with core, area prediction', () => {
   const Module = require('module');
   const orig = Module._load;
   Module._load = function (request, ...rest) {
@@ -168,14 +168,12 @@ test('registration is guarded: an older core without registerDailyReport loads, 
     for (const key of Object.keys(require.cache)) if (/MFF-Module-BindCraft2\/backend\//.test(key)) delete require.cache[key];
     const register = require('../backend/index');
     const base = { getModuleConfig: () => ({}), authenticateToken: () => {}, requirePage: () => () => {} };
-    assert.doesNotThrow(() => register({ ...base }));
     const calls = [];
     const result = register({ ...base, registerDailyReport: (build, opts) => calls.push({ build, opts }) });
     assert.equal(result.moduleId, 'bindcraft2');
     assert.equal(calls.length, 1);
     assert.deepEqual(calls[0].opts, { area: 'prediction' });
     assert.equal(typeof calls[0].build, 'function');
-    assert.doesNotThrow(() => register({ ...base, registerDailyReport: () => { throw new Error('refused'); } }));
   } finally {
     Module._load = orig;
   }
@@ -293,7 +291,7 @@ test('state words from Slurm are read as the first word, in capitals; epoch seco
   assert.equal(normaliseStates(null).size, 0);
 });
 
-test('core hands build its jobStates function; it is asked with the job numbers and null or absent means no answer', async () => {
+test('core hands build its jobStates function; it is asked with the job numbers and null (no Slurm) means no answer', async () => {
   const seen = [];
   const jobStates = async ids => { seen.push(ids); return [{ jobId: 9101, state: 'RUNNING', startedAt: epoch(at(16, 1)), endedAt: null, reason: null, requeued: false }]; };
   const row = () => run({ id: 701, status: 'PENDING', slurm_job_id: 9101, submitted_at: at(16, 0, 30), status_checked_at: null });
@@ -302,7 +300,7 @@ test('core hands build its jobStates function; it is asked with the job numbers 
   assert.deepEqual(seen, [[9101]]);
   assert.equal(pool.table[0].status, 'RUNNING');
   assert.equal(out.figures[2].value, '1');
-  for (const missing of [null, undefined]) {
+  for (const missing of [null]) {
     const p = fakePool([row()]);
     const o = await createDailyReport({ clock: () => to, coreApi: noNames, pool: p })({ day, from, to, jobStates: missing });
     assert.match(o.sentence, /not looked at lately/);

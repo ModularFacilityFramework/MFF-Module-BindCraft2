@@ -15,15 +15,8 @@ module.exports = function register(coreApi) {
   const moduleApi = { ...coreApi, pool: createPool(coreApi) };
   const router = express.Router();
   router.use(buildRunsRouter(moduleApi));
-  // This module's part of the daily report (core >= 0.1.379). An older core has no
-  // registerDailyReport, and a refusal here must never stop the module loading.
-  if (typeof coreApi.registerDailyReport === 'function') {
-    try {
-      coreApi.registerDailyReport(createDailyReport({ coreApi, pool: moduleApi.pool }), { area: 'prediction' });
-    } catch (err) {
-      console.warn(`[bindcraft2] daily report not registered: ${err && err.message ? err.message : err}`);
-    }
-  }
+  // This module's part of the daily report.
+  coreApi.registerDailyReport(createDailyReport({ coreApi, pool: moduleApi.pool }), { area: 'prediction' });
   return {
     router,
     moduleId: manifest.id,
